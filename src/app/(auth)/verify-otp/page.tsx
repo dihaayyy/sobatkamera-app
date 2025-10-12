@@ -15,7 +15,7 @@ export default function VerifyOtpPage() {
   const searchParams = useSearchParams();
   const { verifyOtp, requestOtp } = useAuth();
   
-  const emailFromParams = searchParams.get('email') || '';
+  const emailFromParams = searchParams?.get('email') || '';
   
   const [email, setEmail] = useState(emailFromParams);
   const [otp, setOtp] = useState('');

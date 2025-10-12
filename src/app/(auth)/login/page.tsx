@@ -24,7 +24,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
 
   // Check for verification success message
-  const isVerified = searchParams.get('verified') === 'true';
+  const isVerified = searchParams?.get('verified') === 'true';
 
   // Redirect if already authenticated
   useEffect(() => {
@@ -81,16 +81,18 @@ export default function LoginPage() {
           <CardContent>
             {/* Verification Success Message */}
             {isVerified && (
-              <Alert type="success" className="mb-6">
-                <CheckCircle className="w-4 h-4 mr-2" />
-                Email berhasil diverifikasi! Silakan login dengan akun Anda.
-              </Alert>
+              <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center">
+                <CheckCircle className="w-4 h-4 mr-2 text-green-600" />
+                <span className="text-green-800">
+                  Email berhasil diverifikasi! Silakan login dengan akun Anda.
+                </span>
+              </div>
             )}
 
             {error && (
-              <Alert type="error" className="mb-6">
-                {error}
-              </Alert>
+              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+                <span className="text-red-800">{error}</span>
+              </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">

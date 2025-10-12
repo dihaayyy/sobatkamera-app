@@ -34,6 +34,7 @@ export interface User {
   role: 'USER' | 'ADMIN';
   is_verified: boolean;
   created_at: string;
+  avatar?: string;
 }
 
 export interface LoginResponse {
