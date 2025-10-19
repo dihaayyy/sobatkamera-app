@@ -66,18 +66,17 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      {/* Back Button */}
+      <Button
+        asChild
+        className="w-fit bg-blue-600 hover:bg-blue-700 text-white border-blue-600 hover:border-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:border-gray-400 mb-4"
+      >
+        <Link href="/">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Kembali ke Beranda
+        </Link>
+      </Button>
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        {/* Back Button */}
-        <Button
-          asChild
-          className="w-auto bg-blue-600 hover:bg-blue-700 text-white border-blue-600 hover:border-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:border-gray-400 mb-4"
-        >
-          <Link href="/">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Kembali ke Beranda
-          </Link>
-        </Button>
-
         {/* Header */}
         <div className="text-center mb-8">
           <div className="mx-auto h-16 w-16 bg-blue-600 rounded-full flex items-center justify-center mb-4">
@@ -113,7 +112,7 @@ export default function RegisterPage() {
                 >
                   Nama Lengkap
                 </label>
-                <div className="relative outline-1 outline-blue-700 hover:outline-2 hover:outline-blue-700 focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
+                <div className="relative outline-1 outline-blue-700 focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
                   <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input
                     id="name"
@@ -138,7 +137,7 @@ export default function RegisterPage() {
                 >
                   Email Address
                 </label>
-                <div className="relative outline-1 outline-blue-700 hover:outline-2 hover:outline-blue-700 focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
+                <div className="relative outline-1 outline-blue-700  focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
                   {" "}
                   <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input
@@ -164,7 +163,7 @@ export default function RegisterPage() {
                 >
                   Password
                 </label>
-                <div className="relative outline-1 outline-blue-700 hover:outline-2 hover:outline-blue-700 focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
+                <div className="relative outline-1 outline-blue-700  focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
                   <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input
                     id="password"
@@ -200,7 +199,7 @@ export default function RegisterPage() {
                 >
                   Konfirmasi Password
                 </label>
-                <div className="relative outline-1 outline-blue-700 hover:outline-2 hover:outline-blue-700 focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
+                <div className="relative outline-1 outline-blue-700  focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
                   <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input
                     id="confirmPassword"
