@@ -1,4 +1,5 @@
-import { FaCamera, FaShieldAlt, FaTruck, FaHeadset } from "react-icons/fa";
+import { FaCamera, FaMoneyBillWave, FaTruck, FaHeadset } from "react-icons/fa";
+import { AiFillSchedule } from "react-icons/ai";
 
 export default function FeaturesSection() {
   const features = [
@@ -9,20 +10,20 @@ export default function FeaturesSection() {
         "Koleksi lengkap kamera profesional dari brand ternama seperti Canon, Nikon, Sony, dan Fujifilm.",
     },
     {
-      icon: <FaShieldAlt className="text-4xl text-green-600" />,
-      title: "Asuransi Lengkap",
+      icon: <AiFillSchedule className="text-4xl text-green-600" />,
+      title: "Sewa Cepat dan Mudah",
       description:
-        "Semua peralatan dilindungi asuransi komprehensif untuk memberikan ketenangan pikiran Anda.",
+        "Proses pemesanan yang cepat dan mudah melalui platform kami yang user-friendly.",
     },
     {
-      icon: <FaTruck className="text-4xl text-purple-600" />,
-      title: "Pengiriman Cepat",
+      icon: <FaMoneyBillWave className="text-4xl text-purple-600" />,
+      title: "Harga Terjangkau",
       description:
-        "Layanan antar jemput gratis dalam kota dan pengiriman ekspres ke seluruh Indonesia.",
+        "Harga sewa kamera yang kompetitif dengan berbagai pilihan paket sesuai kebutuhan Anda.",
     },
     {
       icon: <FaHeadset className="text-4xl text-orange-600" />,
-      title: "Support 24/7",
+      title: "Layanan Profesional",
       description:
         "Tim customer service siap membantu Anda kapan saja melalui chat, telepon, atau email.",
     },

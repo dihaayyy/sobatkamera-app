@@ -33,13 +33,13 @@ export default function PopularCameras() {
   ];
 
   return (
-    <section className="py-20 bg-white">
+    <section className="py-20 bg-gradient-to-r from-blue-600 to-purple-700">
       <div className="container mx-auto px-4">
         <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold text-gray-800 mb-4">
+          <h2 className="text-4xl font-bold text-yellow-500 mb-4">
             Kamera Paling Populer
           </h2>
-          <p className="text-xl text-gray-600">
+          <p className="text-xl text-white">
             Pilihan favorit para fotografer profesional
           </p>
         </div>
@@ -106,7 +106,7 @@ export default function PopularCameras() {
         <div className="text-center mt-12">
           <Link
             href="/catalog"
-            className="bg-gray-800 text-white px-8 py-3 rounded-lg hover:bg-gray-700 transition-colors"
+            className="bg-yellow-500 font-bold text-white px-8 py-3 rounded-lg hover:bg-gray-700 transition-colors"
           >
             Lihat Semua Kamera
           </Link>

@@ -23,7 +23,7 @@ export default function HeroSection() {
             <div className="flex flex-col sm:flex-row gap-4">
               <Link
                 href="/catalog"
-                className="bg-yellow-400 text-gray-900 px-8 py-4 rounded-lg font-semibold hover:bg-yellow-300 transition-colors text-center"
+                className="bg-yellow-400 text-gray-900 px-8 py-4 rounded-lg font-semibold hover:text-white transition-colors text-center"
               >
                 Lihat Katalog
               </Link>

@@ -15,6 +15,8 @@ import {
   Bell,
   ChevronDown,
   Shield,
+  ListOrdered,
+  Clock5,
 } from "lucide-react";
 
 export default function Header() {
@@ -60,8 +62,7 @@ export default function Header() {
   const authenticatedNavItems = [
     { href: "/", label: "Beranda" },
     { href: "/catalog", label: "Katalog" },
-    { href: "/dashboard", label: "Dashboard" },
-    { href: "/about", label: "Tentang" },
+    { href: "/pesanan-saya", label: "Pesanan Saya" },
   ];
 
   const navItems = isAuthenticated ? authenticatedNavItems : publicNavItems;
@@ -185,7 +186,7 @@ export default function Header() {
                         onClick={() => setIsUserMenuOpen(false)}
                       >
                         <User className="w-4 h-4 mr-3" />
-                        Dashboard
+                        Profil Saya
                       </Link>
 
                       {user?.role === "ADMIN" && (
@@ -198,14 +199,31 @@ export default function Header() {
                           Admin Panel
                         </Link>
                       )}
+                      <Link
+                        href="/dashboard/products"
+                        className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                        <ListOrdered className="w-4 h-4 mr-3" />
+                        Pesanan Saya
+                      </Link>
 
                       <Link
                         href="/dashboard/products"
                         className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50"
                         onClick={() => setIsUserMenuOpen(false)}
                       >
-                        <Camera className="w-4 h-4 mr-3" />
-                        Produk Saya
+                        <Heart className="w-4 h-4 mr-3" />
+                        Favorit
+                      </Link>
+
+                      <Link
+                        href="/dashboard/profile"
+                        className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                        <Clock5 className="w-4 h-4 mr-3" />
+                        Riwayat Sewa
                       </Link>
 
                       <Link
