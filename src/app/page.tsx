@@ -5,6 +5,7 @@ import PopularCameras from "@/components/sections/PopularCameraSection";
 import PopularCameraGears from "@/components/sections/PopularCameraGears";
 import Footer from "@/components/layouts/Footer";
 import HowToOrder from "@/components/sections/HowToOrder";
+import ControlToAction from "@/components/sections/ControlToAction";
 
 export default function Page() {
   return (
@@ -12,10 +13,11 @@ export default function Page() {
       <Header />
       <main>
         <HeroSection />
-        <FeaturesSection />
         <PopularCameras />
         <PopularCameraGears />
+        <FeaturesSection />
         <HowToOrder />
+        <ControlToAction />
       </main>
       <Footer />
     </>

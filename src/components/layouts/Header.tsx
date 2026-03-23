@@ -15,9 +15,13 @@ import {
   Bell,
   ChevronDown,
   Shield,
+  ShoppingCart,
   ListOrdered,
   Clock5,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -54,15 +58,18 @@ export default function Header() {
   // Navigation items based on authentication status
   const publicNavItems = [
     { href: "/", label: "Beranda" },
-    { href: "/catalog", label: "Katalog" },
-    { href: "/about", label: "Tentang" },
-    { href: "/contact", label: "Kontak" },
+    { href: "/catalog", label: "Camera" },
+    { href: "/catalog", label: "Gear" },
+    { href: "/catalog", label: "Tripod" },
+    { href: "/catalog", label: "Others" },
   ];
 
   const authenticatedNavItems = [
     { href: "/", label: "Beranda" },
-    { href: "/catalog", label: "Katalog" },
-    { href: "/pesanan-saya", label: "Pesanan Saya" },
+    { href: "/catalog", label: "Camera" },
+    { href: "/catalog", label: "Gear" },
+    { href: "/catalog", label: "Tripod" },
+    { href: "/catalog", label: "Others" },
   ];
 
   const navItems = isAuthenticated ? authenticatedNavItems : publicNavItems;
@@ -124,14 +131,18 @@ export default function Header() {
             ))}
           </nav>
 
+          <div className="md:flex items-center space-x-2">
+              <Input className="border-1 border-blue-600 text-black" type="search" placeholder="Search..." />
+          </div>
+
           {/* Desktop Auth Section */}
           <div className="hidden md:flex items-center space-x-4">
             {isAuthenticated ? (
               <>
-                {/* Notifications */}
+                {/* Cart */}
                 <div className="relative">
                   <button className="text-gray-600 hover:text-blue-600 transition-colors p-2">
-                    <Bell className="w-5 h-5" />
+                    <ShoppingCart className="w-5 h-5" />
                     {notifications > 0 && (
                       <span className="absolute -top-1 -right-1 w-5 h-5 text-xs bg-red-500 text-white rounded-full flex items-center justify-center">
                         {notifications}
@@ -143,7 +154,7 @@ export default function Header() {
                 {/* Favorites */}
                 <Link
                   href="/favorites"
-                  className="text-gray-600 hover:text-blue-600 transition-colors p-2"
+                  className="text-gray-600 hover:text-red-600 transition-colors p-2"
                 >
                   <Heart className="w-5 h-5" />
                 </Link>
