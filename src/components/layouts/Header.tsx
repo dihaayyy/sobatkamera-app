@@ -12,21 +12,36 @@ import {
   LogOut,
   Camera,
   Heart,
-  Bell,
   ChevronDown,
   Shield,
   ShoppingCart,
   ListOrdered,
   Clock5,
+  Search,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { categories, categoryHref } from "@/lib/categories";
+
+// Form pencarian: submit ke /catalog?q=..., jalan tanpa JavaScript tambahan.
+function SearchForm({ className = "" }: { className?: string }) {
+  return (
+    <form action="/catalog" method="get" role="search" className={className}>
+      <label className="flex h-11 w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-100 px-4 transition-colors focus-within:border-gray-900 focus-within:bg-white">
+        <Search className="h-5 w-5 shrink-0 text-gray-900" />
+        <input
+          type="search"
+          name="q"
+          placeholder="Cari yang anda inginkan..."
+          className="w-full bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400"
+        />
+      </label>
+    </form>
+  );
+}
 
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [notifications] = useState(3); // Example notification count
+  const [cartCount] = useState(3); // Dummy jumlah item di keranjang
 
   const { user, isAuthenticated, logout, isLoading } = useAuth();
 
@@ -55,45 +70,48 @@ export default function Header() {
     setIsUserMenuOpen(!isUserMenuOpen);
   };
 
-  // Navigation items based on authentication status
-  const publicNavItems = [
-    { href: "/", label: "Beranda" },
-    { href: "/catalog", label: "Camera" },
-    { href: "/catalog", label: "Gear" },
-    { href: "/catalog", label: "Tripod" },
-    { href: "/catalog", label: "Others" },
-  ];
+  // Tamu yang klik keranjang diarahkan ke halaman login dulu
+  const cartHref = isAuthenticated ? "/cart" : "/login";
 
-  const authenticatedNavItems = [
-    { href: "/", label: "Beranda" },
-    { href: "/catalog", label: "Camera" },
-    { href: "/catalog", label: "Gear" },
-    { href: "/catalog", label: "Tripod" },
-    { href: "/catalog", label: "Others" },
-  ];
+  const logo = (
+    <Link href="/" className="flex shrink-0 items-center gap-3">
+      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-black text-white">
+        <Camera className="h-5 w-5" />
+      </span>
+      <span className="text-xl font-bold text-gray-900 md:text-2xl">
+        SobatKamera
+      </span>
+    </Link>
+  );
 
-  const navItems = isAuthenticated ? authenticatedNavItems : publicNavItems;
+  const cartButton = (
+    <Link
+      href={cartHref}
+      aria-label="Keranjang"
+      className="relative p-2 text-gray-900 transition-colors hover:text-gray-600"
+    >
+      <ShoppingCart className="h-6 w-6" />
+      {isAuthenticated && cartCount > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white">
+          {cartCount}
+        </span>
+      )}
+    </Link>
+  );
 
   // Show loading skeleton during auth check
   if (isLoading) {
     return (
-      <header className="bg-white shadow-md fixed top-0 w-full z-50">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center space-x-2">
-            <div className="w-10 h-10 bg-gray-200 rounded animate-pulse"></div>
+      <header className="bg-white shadow-sm fixed top-0 w-full z-50">
+        <div className="container mx-auto px-4 py-3 flex items-center gap-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gray-200 rounded-lg animate-pulse"></div>
             <div className="w-32 h-6 bg-gray-200 rounded animate-pulse"></div>
           </div>
-          <div className="hidden md:flex space-x-8">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="w-16 h-4 bg-gray-200 rounded animate-pulse"
-              ></div>
-            ))}
-          </div>
-          <div className="flex items-center space-x-4">
-            <div className="w-16 h-4 bg-gray-200 rounded animate-pulse"></div>
-            <div className="w-20 h-8 bg-gray-200 rounded animate-pulse"></div>
+          <div className="hidden md:block h-11 flex-1 bg-gray-200 rounded-xl animate-pulse"></div>
+          <div className="ml-auto flex items-center gap-4">
+            <div className="w-20 h-9 bg-gray-200 rounded-lg animate-pulse"></div>
+            <div className="w-20 h-9 bg-gray-200 rounded-lg animate-pulse"></div>
           </div>
         </div>
       </header>
@@ -101,71 +119,69 @@ export default function Header() {
   }
 
   return (
-    <header className="bg-white shadow-md fixed top-0 w-full z-50">
+    <header className="bg-white shadow-sm fixed top-0 w-full z-50">
       <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center py-4">
-          {/* Logo */}
-          <Link href="/" className="flex items-center space-x-2">
-            <Image
-              src="/camera-logo.svg"
-              alt="SobatKamera"
-              width={40}
-              height={40}
-              className="object-contain"
-            />
-            <span className="text-2xl font-bold text-gray-800">
-              SobatKamera
-            </span>
-          </Link>
+        <div className="flex items-center gap-4 py-3 md:gap-6">
+          {logo}
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex space-x-8">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="text-gray-600 hover:text-blue-600 transition-colors"
+          {/* Search (desktop) */}
+          <SearchForm className="hidden flex-1 md:block" />
+
+          {/* Desktop Actions */}
+          <div className="ml-auto hidden items-center gap-4 md:flex">
+            {/* Kategori Dropdown */}
+            <div className="group relative">
+              <button
+                type="button"
+                className="flex items-center gap-1 font-semibold text-gray-900 transition-colors hover:text-gray-600"
               >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+                Kategori
+                <ChevronDown className="w-4 h-4 transition-transform group-hover:rotate-180 group-focus-within:rotate-180" />
+              </button>
 
-          <div className="md:flex items-center space-x-2">
-              <Input className="border-1 border-blue-600 text-black" type="search" placeholder="Search..." />
-          </div>
+              <div className="invisible absolute right-0 top-full z-50 pt-3 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                <div className="grid w-[480px] grid-cols-2 gap-1 rounded-lg border border-gray-200 bg-white p-2 shadow-lg">
+                  {categories.map(({ slug, label, description, icon: Icon }) => (
+                    <Link
+                      key={slug}
+                      href={categoryHref(slug)}
+                      className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-gray-50"
+                    >
+                      <Icon className="w-5 h-5 shrink-0 text-gray-900" />
+                      <span>
+                        <span className="block text-sm font-medium text-gray-900">
+                          {label}
+                        </span>
+                        <span className="block text-xs text-gray-500">
+                          {description}
+                        </span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
 
-          {/* Desktop Auth Section */}
-          <div className="hidden md:flex items-center space-x-4">
+            {cartButton}
+
             {isAuthenticated ? (
               <>
-                {/* Cart */}
-                <div className="relative">
-                  <button className="text-gray-600 hover:text-blue-600 transition-colors p-2">
-                    <ShoppingCart className="w-5 h-5" />
-                    {notifications > 0 && (
-                      <span className="absolute -top-1 -right-1 w-5 h-5 text-xs bg-red-500 text-white rounded-full flex items-center justify-center">
-                        {notifications}
-                      </span>
-                    )}
-                  </button>
-                </div>
-
                 {/* Favorites */}
                 <Link
                   href="/favorites"
-                  className="text-gray-600 hover:text-red-600 transition-colors p-2"
+                  aria-label="Favorit"
+                  className="p-2 text-gray-900 transition-colors hover:text-red-600"
                 >
-                  <Heart className="w-5 h-5" />
+                  <Heart className="w-6 h-6" />
                 </Link>
 
                 {/* User Menu */}
                 <div className="relative">
                   <button
                     onClick={toggleUserMenu}
-                    className="flex items-center space-x-2 text-gray-600 hover:text-blue-600 transition-colors"
+                    className="flex items-center gap-2 text-gray-900 transition-colors hover:text-gray-600"
                   >
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                    <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden">
                       {user?.avatar ? (
                         <Image
                           src={user.avatar}
@@ -175,10 +191,12 @@ export default function Header() {
                           className="rounded-full object-cover"
                         />
                       ) : (
-                        <User className="w-4 h-4 text-blue-600" />
+                        <User className="w-4 h-4" />
                       )}
                     </div>
-                    <span className="font-medium">{user?.name || "User"}</span>
+                    <span className="max-w-[120px] truncate font-medium">
+                      {user?.name || "User"}
+                    </span>
                     {user?.role === "ADMIN" && (
                       <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full flex items-center">
                         <Shield className="w-3 h-3 mr-1" />
@@ -260,55 +278,70 @@ export default function Header() {
                 </div>
               </>
             ) : (
-              <>
+              <div className="flex items-center gap-2">
                 <Link
                   href="/login"
-                  className="text-gray-600 hover:text-blue-600 transition-colors"
+                  className="rounded-lg border border-gray-900 px-5 py-2 text-sm font-medium text-gray-900 transition-colors hover:bg-gray-100"
                 >
                   Masuk
                 </Link>
                 <Link
                   href="/register"
-                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                  className="rounded-lg border border-black bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-800"
                 >
                   Daftar
                 </Link>
-              </>
+              </div>
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={toggleMobileMenu}
-            className="md:hidden text-gray-600 hover:text-blue-600 transition-colors"
-          >
-            {isMobileMenuOpen ? (
-              <X className="w-6 h-6" />
-            ) : (
-              <Menu className="w-6 h-6" />
-            )}
-          </button>
+          {/* Mobile Actions */}
+          <div className="ml-auto flex items-center gap-1 md:hidden">
+            {cartButton}
+            <button
+              onClick={toggleMobileMenu}
+              aria-label="Menu"
+              className="p-2 text-gray-900 transition-colors hover:text-gray-600"
+            >
+              {isMobileMenuOpen ? (
+                <X className="w-6 h-6" />
+              ) : (
+                <Menu className="w-6 h-6" />
+              )}
+            </button>
+          </div>
         </div>
+
+        {/* Search (mobile) */}
+        <SearchForm className="pb-3 md:hidden" />
 
         {/* Mobile Navigation */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-gray-200 py-4">
+          <div className="md:hidden max-h-[calc(100vh-8rem)] overflow-y-auto border-t border-gray-200 py-4">
             <nav className="space-y-4">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="block text-gray-600 hover:text-blue-600 transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              ))}
+              <div>
+                <p className="mb-3 text-sm font-semibold text-gray-900">
+                  Kategori
+                </p>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  {categories.map(({ slug, label, icon: Icon }) => (
+                    <Link
+                      key={slug}
+                      href={categoryHref(slug)}
+                      className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      {label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
 
               {isAuthenticated ? (
                 <div className="space-y-4 pt-4 border-t border-gray-200">
                   <div className="flex items-center space-x-2">
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                    <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden">
                       {user?.avatar ? (
                         <Image
                           src={user.avatar}
@@ -318,7 +351,7 @@ export default function Header() {
                           className="rounded-full object-cover"
                         />
                       ) : (
-                        <User className="w-4 h-4 text-blue-600" />
+                        <User className="w-4 h-4 text-gray-900" />
                       )}
                     </div>
                     <span className="font-medium text-gray-800">
@@ -333,7 +366,7 @@ export default function Header() {
 
                   <Link
                     href="/dashboard"
-                    className="block text-gray-600 hover:text-blue-600 transition-colors"
+                    className="block text-gray-600 hover:text-gray-900 transition-colors"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     Dashboard
@@ -342,7 +375,7 @@ export default function Header() {
                   {user?.role === "ADMIN" && (
                     <Link
                       href="/admin"
-                      className="block text-gray-600 hover:text-blue-600 transition-colors"
+                      className="block text-gray-600 hover:text-gray-900 transition-colors"
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
                       Admin Panel
@@ -351,7 +384,7 @@ export default function Header() {
 
                   <Link
                     href="/favorites"
-                    className="block text-gray-600 hover:text-blue-600 transition-colors"
+                    className="block text-gray-600 hover:text-gray-900 transition-colors"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     Favorit
@@ -365,17 +398,17 @@ export default function Header() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-4 pt-4 border-t border-gray-200">
+                <div className="grid grid-cols-2 gap-3 pt-4 border-t border-gray-200">
                   <Link
                     href="/login"
-                    className="block text-gray-600 hover:text-blue-600 transition-colors"
+                    className="rounded-lg border border-gray-900 px-4 py-2 text-center font-medium text-gray-900 transition-colors hover:bg-gray-100"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     Masuk
                   </Link>
                   <Link
                     href="/register"
-                    className="block bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-center"
+                    className="rounded-lg bg-black px-4 py-2 text-center font-medium text-white transition-colors hover:bg-gray-800"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     Daftar

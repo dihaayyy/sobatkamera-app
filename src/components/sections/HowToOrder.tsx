@@ -1,55 +1,127 @@
-import { FaCamera, FaCalendar, FaFileInvoiceDollar } from "react-icons/fa";
-import { CiDeliveryTruck } from "react-icons/ci";
+import Link from "next/link";
+import { ArrowRight, ShoppingBag, Store } from "lucide-react";
+
+const tracks = [
+  {
+    icon: ShoppingBag,
+    label: "Untuk Penyewa & Pembeli",
+    steps: [
+      {
+        title: "Cari produk",
+        description: "Telusuri lewat pencarian atau kategori, lalu bandingkan harga dan rating pemilik.",
+      },
+      {
+        title: "Pilih sewa atau beli",
+        description: "Untuk sewa, tentukan tanggal mulai dan selesai. Untuk beli, langsung masukkan ke keranjang.",
+      },
+      {
+        title: "Bayar dengan aman",
+        description: "Selesaikan pembayaran lewat SobatKamera, bukan transfer langsung ke pemilik.",
+      },
+      {
+        title: "Terima barang & beri ulasan",
+        description: "Ambil atau terima kiriman barang. Untuk sewa, kembalikan tepat waktu setelah selesai.",
+      },
+    ],
+    cta: { href: "/catalog", label: "Mulai Cari Kamera" },
+    dark: false,
+  },
+  {
+    icon: Store,
+    label: "Untuk Pemilik & Penjual",
+    steps: [
+      {
+        title: "Daftar akun",
+        description: "Buat akun dan lengkapi profil toko serta domisilimu.",
+      },
+      {
+        title: "Unggah produk",
+        description: "Tambahkan foto, deskripsi, harga sewa per hari dan/atau harga jual, serta stok.",
+      },
+      {
+        title: "Tunggu verifikasi",
+        description: "Admin mengecek produkmu. Setelah disetujui, produk langsung tampil di katalog.",
+      },
+      {
+        title: "Terima pesanan",
+        description: "Proses pesanan yang masuk dan dapatkan penghasilan dari peralatanmu.",
+      },
+    ],
+    cta: { href: "/register", label: "Mulai Jualan" },
+    dark: true,
+  },
+];
 
 export default function HowToOrder() {
-    const tutorials = [
-        {
-            icon: <FaCamera className="text-4xl text-blue-600" />,
-            title: "Pilih Kamera",
-            description: "Pilih kamera yang sesuai dengan kebutuhan Anda dari katalog kami."
-        },
-        {
-            icon: <FaCalendar className="text-4xl text-yellow-400" />,
-            title: "Tentukan Tanggal Sewa",
-            description: "Tentukan tanggal sewa atau pembelian kamera pilihan Anda."
-        },
-        {
-            icon: <FaFileInvoiceDollar className="text-4xl text-green-600" />,
-            title: "Checkout dan Bayar",
-            description: "Lakukan checkout dan pembayaran untuk menyelesaikan pesanan Anda."
-        },
-        {
-            icon: <CiDeliveryTruck className="text-4xl text-orange-600" />,
-            title: "Ambil / Kirim Kamera",
-            description: "Ambil kamera di lokasi kami atau pilih pengiriman ke alamat Anda."
-        },
-
-    ]
-    return (
-    <section className="py-20 bg-gradient-to-r from-blue-600 to-purple-700">
+  return (
+    <section id="cara-kerja" className="scroll-mt-32 bg-white py-20 md:scroll-mt-20">
       <div className="container mx-auto px-4">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold text-yellow-500 mb-4">
-            Bagaimana cara memesan di SobatKamera?
+        <div className="mx-auto mb-12 max-w-2xl text-center">
+          <h2 className="text-3xl md:text-4xl font-bold text-gray-900">
+            Cara Kerja SobatKamera
           </h2>
-          <p className="text-xl text-white max-w-2xl mx-auto">
-            Ikuti langkah mudah berikut untuk membeli maupun menyewa kamera impian Anda!
+          <p className="mt-3 text-lg text-gray-600">
+            Mau menyewa, membeli, atau justru menyewakan? Semuanya cukup empat
+            langkah.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {tutorials.map((tutorial, index) => (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {tracks.map(({ icon: Icon, label, steps, cta, dark }) => (
             <div
-              key={index}
-              className="bg-white p-8 rounded-xl shadow-md hover:shadow-lg transition-shadow text-center"
+              key={label}
+              className={`flex flex-col rounded-2xl border p-6 md:p-8 ${
+                dark
+                  ? "border-black bg-black text-white"
+                  : "border-gray-200 bg-gray-50 text-gray-900"
+              }`}
             >
-              <div className="mb-4 flex justify-center">{tutorial.icon}</div>
-              <h3 className="text-xl font-semibold text-gray-800 mb-3">
-                {tutorial.title}
-              </h3>
-              <p className="text-gray-600 leading-relaxed">
-                {tutorial.description}
-              </p>
+              <div className="flex items-center gap-3">
+                <span
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${
+                    dark ? "bg-white text-black" : "bg-black text-white"
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="text-xl font-bold">{label}</h3>
+              </div>
+
+              <ol className="mt-8 flex-1 space-y-6">
+                {steps.map((step, index) => (
+                  <li key={step.title} className="flex gap-4">
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${
+                        dark ? "border-white/40" : "border-gray-900"
+                      }`}
+                    >
+                      {index + 1}
+                    </span>
+                    <div>
+                      <p className="font-semibold">{step.title}</p>
+                      <p
+                        className={`mt-1 text-sm leading-relaxed ${
+                          dark ? "text-gray-300" : "text-gray-600"
+                        }`}
+                      >
+                        {step.description}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              <Link
+                href={cta.href}
+                className={`mt-8 inline-flex items-center justify-center gap-2 self-start rounded-lg px-5 py-2.5 font-medium transition-colors ${
+                  dark
+                    ? "bg-white text-black hover:bg-gray-200"
+                    : "bg-black text-white hover:bg-gray-800"
+                }`}
+              >
+                {cta.label}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
           ))}
         </div>

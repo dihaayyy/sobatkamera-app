@@ -1,59 +1,59 @@
-import { FaCamera, FaMoneyBillWave, FaTruck, FaHeadset } from "react-icons/fa";
-import { AiFillSchedule } from "react-icons/ai";
+import { BadgeCheck, MessageSquareText, ShieldCheck, Store } from "lucide-react";
 
 export default function FeaturesSection() {
   const features = [
     {
-      icon: <FaCamera className="text-4xl text-blue-600" />,
-      title: "Kamera Berkualitas",
+      icon: ShieldCheck,
+      title: "Produk Diverifikasi Admin",
       description:
-        "Koleksi lengkap kamera profesional dari brand ternama seperti Canon, Nikon, Sony, dan Fujifilm.",
+        "Setiap produk dicek tim kami sebelum tayang, jadi yang kamu lihat sesuai dengan barang aslinya.",
     },
     {
-      icon: <AiFillSchedule className="text-4xl text-green-600" />,
-      title: "Sewa Cepat dan Mudah",
+      icon: MessageSquareText,
+      title: "Ulasan Asli",
       description:
-        "Proses pemesanan yang cepat dan mudah melalui platform kami yang user-friendly.",
+        "Ulasan hanya bisa ditulis oleh penyewa atau pembeli yang benar-benar sudah bertransaksi.",
     },
     {
-      icon: <FaMoneyBillWave className="text-4xl text-purple-600" />,
-      title: "Harga Terjangkau",
+      icon: BadgeCheck,
+      title: "Pembayaran Aman",
       description:
-        "Harga sewa kamera yang kompetitif dengan berbagai pilihan paket sesuai kebutuhan Anda.",
+        "Pembayaran diproses lewat SobatKamera, bukan transfer langsung ke pemilik barang.",
     },
     {
-      icon: <FaHeadset className="text-4xl text-orange-600" />,
-      title: "Layanan Profesional",
+      icon: Store,
+      title: "Pemilik Transparan",
       description:
-        "Tim customer service siap membantu Anda kapan saja melalui chat, telepon, atau email.",
+        "Nama toko, domisili, dan rating pemilik selalu terlihat sebelum kamu memesan.",
     },
   ];
 
   return (
-    <section className="py-20 bg-gray-50">
-      <div className="container mx-auto px-4 py-30">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold text-gray-800 mb-4">
-            Mengapa Memilih SobatKamera?
+    <section className="bg-gray-50 py-20">
+      <div className="container mx-auto px-4">
+        <div className="mx-auto mb-12 max-w-2xl text-center">
+          <h2 className="text-3xl md:text-4xl font-bold text-gray-900">
+            Kenapa SobatKamera?
           </h2>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Kami berkomitmen memberikan pengalaman rental kamera terbaik dengan
-            layanan profesional
+          <p className="mt-3 text-lg text-gray-600">
+            Sewa dan beli dari sesama pengguna, tanpa rasa khawatir.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {features.map((feature, index) => (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map(({ icon: Icon, title, description }) => (
             <div
-              key={index}
-              className="bg-white p-8 rounded-xl shadow-md hover:shadow-lg transition-shadow text-center"
+              key={title}
+              className="rounded-2xl border border-gray-200 bg-white p-6"
             >
-              <div className="mb-4 flex justify-center">{feature.icon}</div>
-              <h3 className="text-xl font-semibold text-gray-800 mb-3">
-                {feature.title}
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-black text-white">
+                <Icon className="h-6 w-6" />
+              </span>
+              <h3 className="mt-5 text-lg font-semibold text-gray-900">
+                {title}
               </h3>
-              <p className="text-gray-600 leading-relaxed">
-                {feature.description}
+              <p className="mt-2 text-gray-600 leading-relaxed">
+                {description}
               </p>
             </div>
           ))}
