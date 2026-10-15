@@ -26,8 +26,8 @@ export default function RequestOtpPage() {
     try {
       await requestOtp(email);
       setMessage("Kode OTP baru telah dikirim ke email Anda!");
-    } catch (err: any) {
-      setError(err.message || "Gagal mengirim OTP");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengirim OTP");
     } finally {
       setIsLoading(false);
     }

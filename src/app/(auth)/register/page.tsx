@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { User, Mail, Lock, Eye, EyeOff, Camera, ArrowLeft } from "lucide-react";
 
@@ -57,8 +56,8 @@ export default function RegisterPage() {
 
       // Redirect to OTP verification with email parameter
       router.push(`/verify-otp?email=${encodeURIComponent(formData.email)}`);
-    } catch (err: any) {
-      setError(err.message || "Terjadi kesalahan saat mendaftar");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan saat mendaftar");
     } finally {
       setIsLoading(false);
     }

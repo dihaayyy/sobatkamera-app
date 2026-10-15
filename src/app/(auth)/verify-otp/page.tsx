@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Shield, ArrowLeft, RefreshCw, CheckCircle } from "lucide-react";
 
-export default function VerifyOtpPage() {
+function VerifyOtpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { verifyOtp, requestOtp } = useAuth();
@@ -40,8 +40,10 @@ export default function VerifyOtpPage() {
     if (error) setError("");
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Dipanggil dari <form onSubmit> (dengan event) maupun auto-submit (tanpa event)
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (isLoading) return; // cegah kirim dua kali
 
     if (!otp) {
       setError("OTP harus diisi");
@@ -64,8 +66,12 @@ export default function VerifyOtpPage() {
       setTimeout(() => {
         router.push("/login?verified=true");
       }, 2000);
-    } catch (err: any) {
-      setError(err.message || "Kode OTP tidak valid atau sudah expired");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Kode OTP tidak valid atau sudah expired",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -90,8 +96,8 @@ export default function VerifyOtpPage() {
       setSuccess("Kode OTP baru telah dikirim ke email Anda!");
       setCountdown(60); // 60 seconds countdown
       setTimeout(() => setSuccess(""), 5000);
-    } catch (err: any) {
-      setError(err.message || "Gagal mengirim ulang OTP");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengirim ulang OTP");
     } finally {
       setIsResending(false);
     }
@@ -100,7 +106,7 @@ export default function VerifyOtpPage() {
   // Auto-submit when OTP is complete
   useEffect(() => {
     if (otp.length === 6 && email) {
-      handleSubmit(new Event("submit") as any);
+      handleSubmit();
     }
   }, [otp]);
 
@@ -173,15 +179,15 @@ export default function VerifyOtpPage() {
                 </label>
                 <div className="relative outline-1 outline-blue-700 focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
                   <Input
-                  id="otp"
-                  type="text"
-                  value={otp}
-                  onChange={handleOtpChange}
-                  required
-                  placeholder="123456"
-                  maxLength={6}
-                  className="text-center text-3xl tracking-widest font-mono text-gray-900"
-                />
+                    id="otp"
+                    type="text"
+                    value={otp}
+                    onChange={handleOtpChange}
+                    required
+                    placeholder="123456"
+                    maxLength={6}
+                    className="text-center text-3xl tracking-widest font-mono text-gray-900"
+                  />
                 </div>
                 <p className="mt-1 text-sm text-gray-500">
                   Kode akan expired dalam 10 menit
@@ -243,4 +249,10 @@ export default function VerifyOtpPage() {
       </div>
     </div>
   );
+}
+
+export default function VerifyOtpPage() {
+  <Suspense>
+    <VerifyOtpForm />
+  </Suspense>;
 }

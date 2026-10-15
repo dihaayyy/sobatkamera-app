@@ -1,25 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Menu,
   X,
-  User,
-  Settings,
   LogOut,
   Camera,
-  Heart,
   ChevronDown,
-  Shield,
   ShoppingCart,
-  ListOrdered,
-  Clock5,
   Search,
 } from "lucide-react";
 import { categories, categoryHref } from "@/lib/categories";
+import { useNavbarData } from "@/lib/navbar-data";
+import NavDropdown from "@/components/layouts/navbar/NavDropdown";
+import NotificationMenu from "@/components/layouts/navbar/NotificationMenu";
+import MessageMenu from "@/components/layouts/navbar/MessageMenu";
+import CartMenu from "@/components/layouts/navbar/CartMenu";
+import AccountMenu, {
+  Avatar,
+  visibleAccountLinks,
+} from "@/components/layouts/navbar/AccountMenu";
 
 // Form pencarian: submit ke /catalog?q=..., jalan tanpa JavaScript tambahan.
 function SearchForm({ className = "" }: { className?: string }) {
@@ -40,10 +42,10 @@ function SearchForm({ className = "" }: { className?: string }) {
 
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [cartCount] = useState(3); // Dummy jumlah item di keranjang
 
   const { user, isAuthenticated, logout, isLoading } = useAuth();
+  const { notifications, chats, complaints, pendingReviews, cart, wishlist } =
+    useNavbarData();
 
   // Close mobile menu when screen size changes
   useEffect(() => {
@@ -59,44 +61,50 @@ export default function Header() {
 
   const handleLogout = () => {
     logout();
-    setIsUserMenuOpen(false);
+    setIsMobileMenuOpen(false);
   };
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
-  const toggleUserMenu = () => {
-    setIsUserMenuOpen(!isUserMenuOpen);
-  };
-
-  // Tamu yang klik keranjang diarahkan ke halaman login dulu
-  const cartHref = isAuthenticated ? "/cart" : "/login";
-
   const logo = (
     <Link href="/" className="flex shrink-0 items-center gap-3">
       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-black text-white">
         <Camera className="h-5 w-5" />
       </span>
-      <span className="text-xl font-bold text-gray-900 md:text-2xl">
+      {/* Saat login, ikon di HP lebih banyak, jadi nama disembunyikan di layar sangat kecil */}
+      <span
+        className={`text-xl font-bold text-gray-900 md:text-2xl ${
+          isAuthenticated ? "hidden min-[400px]:inline" : ""
+        }`}
+      >
         SobatKamera
       </span>
     </Link>
   );
 
-  const cartButton = (
+  // Tamu yang klik keranjang diarahkan ke halaman login dulu
+  const guestCartLink = (
     <Link
-      href={cartHref}
+      href="/login"
       aria-label="Keranjang"
-      className="relative p-2 text-gray-900 transition-colors hover:text-gray-600"
+      className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-900 transition-colors hover:bg-gray-100"
     >
       <ShoppingCart className="h-6 w-6" />
-      {isAuthenticated && cartCount > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white">
-          {cartCount}
-        </span>
-      )}
     </Link>
+  );
+
+  const userMenus = (
+    <>
+      <NotificationMenu notifications={notifications} />
+      <MessageMenu
+        chats={chats}
+        complaints={complaints}
+        pendingReviews={pendingReviews}
+      />
+      <CartMenu cart={cart} wishlist={wishlist} />
+    </>
   );
 
   // Show loading skeleton during auth check
@@ -128,180 +136,75 @@ export default function Header() {
           <SearchForm className="hidden flex-1 md:block" />
 
           {/* Desktop Actions */}
-          <div className="ml-auto hidden items-center gap-4 md:flex">
-            {/* Kategori Dropdown */}
-            <div className="group relative">
-              <button
-                type="button"
-                className="flex items-center gap-1 font-semibold text-gray-900 transition-colors hover:text-gray-600"
-              >
-                Kategori
-                <ChevronDown className="w-4 h-4 transition-transform group-hover:rotate-180 group-focus-within:rotate-180" />
-              </button>
-
-              <div className="invisible absolute right-0 top-full z-50 pt-3 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                <div className="grid w-[480px] grid-cols-2 gap-1 rounded-lg border border-gray-200 bg-white p-2 shadow-lg">
-                  {categories.map(({ slug, label, description, icon: Icon }) => (
-                    <Link
-                      key={slug}
-                      href={categoryHref(slug)}
-                      className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-gray-50"
-                    >
-                      <Icon className="w-5 h-5 shrink-0 text-gray-900" />
-                      <span>
-                        <span className="block text-sm font-medium text-gray-900">
-                          {label}
-                        </span>
-                        <span className="block text-xs text-gray-500">
-                          {description}
-                        </span>
+          <div className="ml-auto hidden items-center gap-2 md:flex">
+            <NavDropdown
+              label="Kategori"
+              triggerClassName="mr-2 flex items-center gap-1 font-semibold text-gray-900 transition-colors hover:text-gray-600"
+              panelClassName="md:w-[480px]"
+              trigger={
+                <>
+                  Kategori
+                  <ChevronDown className="h-4 w-4" />
+                </>
+              }
+            >
+              <div className="grid grid-cols-2 gap-1 p-2">
+                {categories.map(({ slug, label, description, icon: Icon }) => (
+                  <Link
+                    key={slug}
+                    href={categoryHref(slug)}
+                    className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-gray-50"
+                  >
+                    <Icon className="w-5 h-5 shrink-0 text-gray-900" />
+                    <span>
+                      <span className="block text-sm font-medium text-gray-900">
+                        {label}
                       </span>
-                    </Link>
-                  ))}
-                </div>
+                      <span className="block text-xs text-gray-500">
+                        {description}
+                      </span>
+                    </span>
+                  </Link>
+                ))}
               </div>
-            </div>
-
-            {cartButton}
+            </NavDropdown>
 
             {isAuthenticated ? (
               <>
-                {/* Favorites */}
-                <Link
-                  href="/favorites"
-                  aria-label="Favorit"
-                  className="p-2 text-gray-900 transition-colors hover:text-red-600"
-                >
-                  <Heart className="w-6 h-6" />
-                </Link>
-
-                {/* User Menu */}
-                <div className="relative">
-                  <button
-                    onClick={toggleUserMenu}
-                    className="flex items-center gap-2 text-gray-900 transition-colors hover:text-gray-600"
-                  >
-                    <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden">
-                      {user?.avatar ? (
-                        <Image
-                          src={user.avatar}
-                          alt={user.name}
-                          width={32}
-                          height={32}
-                          className="rounded-full object-cover"
-                        />
-                      ) : (
-                        <User className="w-4 h-4" />
-                      )}
-                    </div>
-                    <span className="max-w-[120px] truncate font-medium">
-                      {user?.name || "User"}
-                    </span>
-                    {user?.role === "ADMIN" && (
-                      <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full flex items-center">
-                        <Shield className="w-3 h-3 mr-1" />
-                        Admin
-                      </span>
-                    )}
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
-
-                  {/* User Dropdown Menu */}
-                  {isUserMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-                      <Link
-                        href="/dashboard"
-                        className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50"
-                        onClick={() => setIsUserMenuOpen(false)}
-                      >
-                        <User className="w-4 h-4 mr-3" />
-                        Profil Saya
-                      </Link>
-
-                      {user?.role === "ADMIN" && (
-                        <Link
-                          href="/admin"
-                          className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50"
-                          onClick={() => setIsUserMenuOpen(false)}
-                        >
-                          <Shield className="w-4 h-4 mr-3" />
-                          Admin Panel
-                        </Link>
-                      )}
-                      <Link
-                        href="/dashboard/products"
-                        className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50"
-                        onClick={() => setIsUserMenuOpen(false)}
-                      >
-                        <ListOrdered className="w-4 h-4 mr-3" />
-                        Pesanan Saya
-                      </Link>
-
-                      <Link
-                        href="/dashboard/products"
-                        className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50"
-                        onClick={() => setIsUserMenuOpen(false)}
-                      >
-                        <Heart className="w-4 h-4 mr-3" />
-                        Favorit
-                      </Link>
-
-                      <Link
-                        href="/dashboard/profile"
-                        className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50"
-                        onClick={() => setIsUserMenuOpen(false)}
-                      >
-                        <Clock5 className="w-4 h-4 mr-3" />
-                        Riwayat Sewa
-                      </Link>
-
-                      <Link
-                        href="/dashboard/profile"
-                        className="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-50"
-                        onClick={() => setIsUserMenuOpen(false)}
-                      >
-                        <Settings className="w-4 h-4 mr-3" />
-                        Pengaturan
-                      </Link>
-
-                      <hr className="my-2" />
-
-                      <button
-                        onClick={handleLogout}
-                        className="flex items-center w-full px-4 py-2 text-red-600 hover:bg-red-50"
-                      >
-                        <LogOut className="w-4 h-4 mr-3" />
-                        Keluar
-                      </button>
-                    </div>
-                  )}
+                {userMenus}
+                <div className="ml-2">
+                  <AccountMenu user={user} onLogout={handleLogout} />
                 </div>
               </>
             ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/login"
-                  className="rounded-lg border border-gray-900 px-5 py-2 text-sm font-medium text-gray-900 transition-colors hover:bg-gray-100"
-                >
-                  Masuk
-                </Link>
-                <Link
-                  href="/register"
-                  className="rounded-lg border border-black bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-800"
-                >
-                  Daftar
-                </Link>
-              </div>
+              <>
+                {guestCartLink}
+                <div className="ml-2 flex items-center gap-2">
+                  <Link
+                    href="/login"
+                    className="rounded-lg border border-gray-900 px-5 py-2 text-sm font-medium text-gray-900 transition-colors hover:bg-gray-100"
+                  >
+                    Masuk
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="rounded-lg border border-black bg-black px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-800"
+                  >
+                    Daftar
+                  </Link>
+                </div>
+              </>
             )}
           </div>
 
           {/* Mobile Actions */}
           <div className="ml-auto flex items-center gap-1 md:hidden">
-            {cartButton}
+            {isAuthenticated ? userMenus : guestCartLink}
             <button
               onClick={toggleMobileMenu}
               aria-label="Menu"
-              className="p-2 text-gray-900 transition-colors hover:text-gray-600"
+              aria-expanded={isMobileMenuOpen}
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-900 transition-colors hover:bg-gray-100"
             >
               {isMobileMenuOpen ? (
                 <X className="w-6 h-6" />
@@ -319,6 +222,37 @@ export default function Header() {
         {isMobileMenuOpen && (
           <div className="md:hidden max-h-[calc(100vh-8rem)] overflow-y-auto border-t border-gray-200 py-4">
             <nav className="space-y-4">
+              {isAuthenticated && (
+                <div className="pb-4 border-b border-gray-200">
+                  <div className="flex items-center gap-3">
+                    <Avatar user={user} />
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-gray-900">
+                        {user?.name}
+                      </p>
+                      {user?.email && (
+                        <p className="truncate text-xs text-gray-500">
+                          {user.email}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+                    {visibleAccountLinks(user).map(({ href, label, icon: Icon }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <p className="mb-3 text-sm font-semibold text-gray-900">
                   Kategori
@@ -339,61 +273,12 @@ export default function Header() {
               </div>
 
               {isAuthenticated ? (
-                <div className="space-y-4 pt-4 border-t border-gray-200">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center overflow-hidden">
-                      {user?.avatar ? (
-                        <Image
-                          src={user.avatar}
-                          alt={user.name}
-                          width={32}
-                          height={32}
-                          className="rounded-full object-cover"
-                        />
-                      ) : (
-                        <User className="w-4 h-4 text-gray-900" />
-                      )}
-                    </div>
-                    <span className="font-medium text-gray-800">
-                      {user?.name}
-                    </span>
-                    {user?.role === "ADMIN" && (
-                      <span className="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">
-                        Admin
-                      </span>
-                    )}
-                  </div>
-
-                  <Link
-                    href="/dashboard"
-                    className="block text-gray-600 hover:text-gray-900 transition-colors"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    Dashboard
-                  </Link>
-
-                  {user?.role === "ADMIN" && (
-                    <Link
-                      href="/admin"
-                      className="block text-gray-600 hover:text-gray-900 transition-colors"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      Admin Panel
-                    </Link>
-                  )}
-
-                  <Link
-                    href="/favorites"
-                    className="block text-gray-600 hover:text-gray-900 transition-colors"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    Favorit
-                  </Link>
-
+                <div className="pt-4 border-t border-gray-200">
                   <button
                     onClick={handleLogout}
-                    className="block text-red-600 hover:text-red-700 transition-colors"
+                    className="flex items-center gap-2 text-sm font-medium text-red-600 hover:text-red-700 transition-colors"
                   >
+                    <LogOut className="h-4 w-4" />
                     Keluar
                   </button>
                 </div>
@@ -419,14 +304,6 @@ export default function Header() {
           </div>
         )}
       </div>
-
-      {/* Click Outside Handler for User Menu */}
-      {isUserMenuOpen && (
-        <div
-          className="fixed inset-0 bg-transparent z-40"
-          onClick={() => setIsUserMenuOpen(false)}
-        />
-      )}
     </header>
   );
 }

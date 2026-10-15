@@ -67,9 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         throw new Error(response.message || 'Login failed');
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Login error:', error);
-      throw new Error(error.message || 'Login failed');
+      throw new Error(error instanceof Error ? error.message : 'Login failed');
     }
   };
 
@@ -83,9 +83,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Registration successful, OTP sent
       return response;
-    } catch (error: any) {
+    } catch (error) {
       console.error('Registration error:', error);
-      throw new Error(error.message || 'Registration failed');
+      throw new Error(error instanceof Error ? error.message : 'Registration failed');
     }
   };
 
@@ -98,9 +98,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       return response;
-    } catch (error: any) {
+    } catch (error) {
       console.error('OTP verification error:', error);
-      throw new Error(error.message || 'OTP verification failed');
+      throw new Error(error instanceof Error ? error.message : 'OTP verification failed');
     }
   };
 
@@ -113,9 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       return response;
-    } catch (error: any) {
+    } catch (error) {
       console.error('Request OTP error:', error);
-      throw new Error(error.message || 'Failed to send OTP');
+      throw new Error(error instanceof Error ? error.message : 'Failed to send OTP');
     }
   };
 

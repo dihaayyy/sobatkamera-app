@@ -20,7 +20,7 @@ export interface RequestOtpRequest {
   email: string;
 }
 
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   status: boolean;
   message: string;
   data?: T;
@@ -46,7 +46,7 @@ class AuthService {
   private async makeRequest<T>(
     endpoint: string, 
     method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'POST',
-    body?: any
+    body?: unknown
   ): Promise<ApiResponse<T>> {
     try {
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
