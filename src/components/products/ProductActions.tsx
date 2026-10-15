@@ -1,0 +1,320 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, type FormEvent } from "react";
+import { CheckCircle2, LoaderCircle } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { ApiError } from "@/lib/api";
+import { formatRupiah } from "@/lib/format";
+import {
+  PAYMENT_METHODS,
+  transactionService,
+} from "@/services/transaction.service";
+
+type Mode = "sewa" | "beli";
+
+type ProductActionsProps = {
+  productId: string;
+  ownerId: string;
+  rentPricePerDay?: number;
+  sellPrice?: number;
+  initialMode?: Mode;
+};
+
+// Sama dengan default backend: deposit 30% dari total sewa
+const DEPOSIT_RATE = 0.3;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const toDateInput = (date: Date) => {
+  const offset = date.getTimezoneOffset() * 60 * 1000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+};
+
+const addDays = (value: string, days: number) => {
+  const date = new Date(`${value}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return toDateInput(date);
+};
+
+const inputClass =
+  "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900";
+
+export default function ProductActions({
+  productId,
+  ownerId,
+  rentPricePerDay,
+  sellPrice,
+  initialMode,
+}: ProductActionsProps) {
+  const router = useRouter();
+  const { user, token, isAuthenticated, isLoading } = useAuth();
+
+  const canRent = rentPricePerDay !== undefined;
+  const canBuy = sellPrice !== undefined;
+  const [mode, setMode] = useState<Mode>(
+    initialMode === "beli" && canBuy ? "beli" : canRent ? "sewa" : "beli"
+  );
+
+  const today = toDateInput(new Date());
+  const [startDate, setStartDate] = useState(today);
+  const [endDate, setEndDate] = useState(addDays(today, 1));
+  const [paymentMethod, setPaymentMethod] = useState<string>(
+    PAYMENT_METHODS[0].value
+  );
+  const [address, setAddress] = useState("");
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const rentalDays = useMemo(() => {
+    const diff =
+      new Date(`${endDate}T00:00:00`).getTime() -
+      new Date(`${startDate}T00:00:00`).getTime();
+    return Math.max(0, Math.round(diff / DAY_MS));
+  }, [startDate, endDate]);
+  const rentalTotal = (rentPricePerDay ?? 0) * rentalDays;
+
+  if (!canRent && !canBuy) {
+    return (
+      <p className="rounded-lg bg-gray-100 px-4 py-3 text-sm text-gray-600">
+        Produk ini sedang tidak tersedia untuk disewa maupun dibeli.
+      </p>
+    );
+  }
+
+  if (user?.user_id === ownerId) {
+    return (
+      <p className="rounded-lg bg-gray-100 px-4 py-3 text-sm text-gray-600">
+        Ini produk milikmu. Kamu tidak bisa menyewa atau membelinya sendiri.
+      </p>
+    );
+  }
+
+  const handleStartChange = (value: string) => {
+    setStartDate(value);
+    if (endDate <= value) setEndDate(addDays(value, 1));
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    if (!isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+
+    if (mode === "sewa" && rentalDays < 1) {
+      setError("Tanggal selesai harus setelah tanggal mulai.");
+      return;
+    }
+    if (mode === "beli" && address.trim().length < 10) {
+      setError("Alamat pengiriman minimal 10 karakter.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      if (mode === "sewa") {
+        const rental = await transactionService.createRental(
+          {
+            product_id: productId,
+            tanggal_mulai: startDate,
+            tanggal_selesai: endDate,
+            payment_method: paymentMethod,
+          },
+          token
+        );
+        setSuccess(
+          `Pesanan sewa dibuat dengan total ${formatRupiah(
+            Number(rental.total_harga)
+          )}. Menunggu konfirmasi pemilik.`
+        );
+      } else {
+        const sale = await transactionService.createSale(
+          {
+            product_id: productId,
+            shipping_address: address.trim(),
+            payment_method: paymentMethod,
+          },
+          token
+        );
+        setSuccess(
+          `Pesanan pembelian dibuat dengan total ${formatRupiah(
+            Number(sale.total_harga)
+          )}. Menunggu konfirmasi pemilik.`
+        );
+      }
+      // Muat ulang data server supaya stok terbaru tampil
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Pesanan gagal dibuat."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-gray-200 p-5">
+      {canRent && canBuy && (
+        <div className="mb-5 grid grid-cols-2 rounded-lg bg-gray-100 p-1">
+          {(["sewa", "beli"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => {
+                setMode(option);
+                setError(null);
+                setSuccess(null);
+              }}
+              className={`rounded-md py-2 text-sm font-medium transition-colors ${
+                mode === option
+                  ? "bg-white text-gray-900 shadow-sm"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              {option === "sewa" ? "Sewa" : "Beli"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {success ? (
+        <div className="flex flex-col items-center py-4 text-center">
+          <CheckCircle2 className="h-10 w-10 text-green-600" />
+          <p className="mt-3 font-semibold text-gray-900">Pesanan berhasil!</p>
+          <p className="mt-1 text-sm text-gray-600">{success}</p>
+          <button
+            type="button"
+            onClick={() => setSuccess(null)}
+            className="mt-5 rounded-lg border border-gray-900 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100"
+          >
+            Buat pesanan lain
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === "sewa" ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="mb-1 block text-sm font-medium text-gray-900">
+                    Mulai
+                  </span>
+                  <input
+                    type="date"
+                    required
+                    min={today}
+                    value={startDate}
+                    onChange={(e) => handleStartChange(e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-sm font-medium text-gray-900">
+                    Selesai
+                  </span>
+                  <input
+                    type="date"
+                    required
+                    min={addDays(startDate, 1)}
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+
+              <dl className="space-y-1 rounded-lg bg-gray-50 p-3 text-sm">
+                <div className="flex justify-between text-gray-600">
+                  <dt>
+                    {formatRupiah(rentPricePerDay ?? 0)} × {rentalDays} hari
+                  </dt>
+                  <dd>{formatRupiah(rentalTotal)}</dd>
+                </div>
+                <div className="flex justify-between text-gray-600">
+                  <dt>Deposit ({DEPOSIT_RATE * 100}%)</dt>
+                  <dd>{formatRupiah(rentalTotal * DEPOSIT_RATE)}</dd>
+                </div>
+                <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold text-gray-900">
+                  <dt>Total sewa</dt>
+                  <dd>{formatRupiah(rentalTotal)}</dd>
+                </div>
+              </dl>
+            </>
+          ) : (
+            <>
+              <div className="flex justify-between rounded-lg bg-gray-50 p-3 text-sm font-semibold text-gray-900">
+                <span>Harga</span>
+                <span>{formatRupiah(sellPrice ?? 0)}</span>
+              </div>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium text-gray-900">
+                  Alamat pengiriman
+                </span>
+                <textarea
+                  required
+                  rows={3}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Nama jalan, nomor rumah, kecamatan, kota, kode pos"
+                  className={inputClass}
+                />
+              </label>
+            </>
+          )}
+
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-gray-900">
+              Metode pembayaran
+            </span>
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+              className={inputClass}
+            >
+              {PAYMENT_METHODS.map((method) => (
+                <option key={method.value} value={method.value}>
+                  {method.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {error && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSubmitting || isLoading}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-black py-3 font-medium text-white transition-colors hover:bg-gray-800 disabled:opacity-60"
+          >
+            {isSubmitting && <LoaderCircle className="h-4 w-4 animate-spin" />}
+            {!isAuthenticated
+              ? `Masuk untuk ${mode === "sewa" ? "menyewa" : "membeli"}`
+              : mode === "sewa"
+                ? "Sewa Sekarang"
+                : "Beli Sekarang"}
+          </button>
+
+          {!isAuthenticated && (
+            <p className="text-center text-xs text-gray-500">
+              Belum punya akun?{" "}
+              <Link href="/register" className="font-medium text-gray-900 underline">
+                Daftar gratis
+              </Link>
+            </p>
+          )}
+        </form>
+      )}
+    </div>
+  );
+}

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductCard from "@/components/products/ProductCard";
-import type { DummyProduct } from "@/lib/dummy-products";
+import type { ProductCardData } from "@/types/product";
 
 type ProductCarouselProps = {
   title: string;
   subtitle?: string;
-  products: DummyProduct[];
+  products: ProductCardData[];
   seeAllHref: string;
 };
 

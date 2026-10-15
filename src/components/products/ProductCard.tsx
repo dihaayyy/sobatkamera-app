@@ -4,21 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Camera, Check, MapPin, ShoppingCart, Star, Store } from "lucide-react";
-import type { DummyProduct } from "@/lib/dummy-products";
-
-const formatRupiah = (value: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(value);
+import { formatRupiah } from "@/lib/format";
+import type { ProductCardData } from "@/types/product";
 
 const actionBase =
   "flex h-9 items-center justify-center rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors";
 const disabledAction =
   "pointer-events-none border border-gray-200 bg-gray-100 text-gray-400";
 
-export default function ProductCard({ product }: { product: DummyProduct }) {
+export default function ProductCard({ product }: { product: ProductCardData }) {
   const [justAdded, setJustAdded] = useState(false);
   const detailHref = `/product/${product.id}`;
   const canRent = product.rentPricePerDay !== undefined;
@@ -65,16 +59,31 @@ export default function ProductCard({ product }: { product: DummyProduct }) {
         </Link>
 
         <div className="mt-1.5 flex items-center gap-1 text-sm text-gray-600">
-          <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-          <span className="font-medium text-gray-900">{product.rating}</span>
-          <span>({product.reviewCount} ulasan)</span>
+          {product.reviewCount > 0 ? (
+            <>
+              <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+              <span className="font-medium text-gray-900">
+                {product.rating}
+              </span>
+              <span>({product.reviewCount} ulasan)</span>
+            </>
+          ) : (
+            <>
+              <Star className="h-4 w-4 text-gray-300" />
+              <span>Belum ada ulasan</span>
+            </>
+          )}
         </div>
 
         <div className="mt-1 flex items-center gap-1 text-sm text-gray-600">
           <Store className="h-4 w-4 shrink-0" />
           <span className="truncate">{product.owner}</span>
-          <MapPin className="ml-1 h-4 w-4 shrink-0" />
-          <span className="truncate">{product.city}</span>
+          {product.city && (
+            <>
+              <MapPin className="ml-1 h-4 w-4 shrink-0" />
+              <span className="truncate">{product.city}</span>
+            </>
+          )}
         </div>
 
         <div className="mt-auto pt-4">

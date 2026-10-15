@@ -44,6 +44,8 @@ export type Category = {
   icon: IconComponent;
 };
 
+// PENTING: slug harus sama dengan KATEGORI_PRODUK di backend
+// (backend-sobatkamera/src/models/product.model.ts). Ubah keduanya bersamaan.
 export const categories: Category[] = [
   { slug: "kamera", label: "Kamera", description: "Mirrorless, DSLR, Compact", icon: Camera },
   { slug: "action-cam", label: "Action Cam", description: "GoPro, Insta360, DJI Osmo", icon: Video },
@@ -60,3 +62,6 @@ export const categories: Category[] = [
 ];
 
 export const categoryHref = (slug: string) => `/catalog?category=${slug}`;
+
+export const getCategory = (slug: string | null | undefined) =>
+  categories.find((category) => category.slug === slug);
