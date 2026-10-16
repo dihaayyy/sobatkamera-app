@@ -13,7 +13,7 @@ import {
   Search,
 } from "lucide-react";
 import { categories, categoryHref } from "@/lib/categories";
-import { useNavbarData } from "@/lib/navbar-data";
+import { useNavbarData } from "@/contexts/NavbarDataContext";
 import NavDropdown from "@/components/layouts/navbar/NavDropdown";
 import NotificationMenu from "@/components/layouts/navbar/NotificationMenu";
 import MessageMenu from "@/components/layouts/navbar/MessageMenu";
@@ -44,8 +44,18 @@ export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const { user, isAuthenticated, logout, isLoading } = useAuth();
-  const { notifications, chats, complaints, pendingReviews, cart, wishlist } =
-    useNavbarData();
+  const {
+    notifications,
+    unreadNotificationCount,
+    chats,
+    complaints,
+    pendingReviews,
+    cart,
+    wishlist,
+    markNotificationRead,
+    markAllNotificationsRead,
+    removeCartItem,
+  } = useNavbarData();
 
   // Close mobile menu when screen size changes
   useEffect(() => {
@@ -97,13 +107,18 @@ export default function Header() {
 
   const userMenus = (
     <>
-      <NotificationMenu notifications={notifications} />
+      <NotificationMenu
+        notifications={notifications}
+        unreadCount={unreadNotificationCount}
+        onRead={markNotificationRead}
+        onReadAll={markAllNotificationsRead}
+      />
       <MessageMenu
         chats={chats}
         complaints={complaints}
         pendingReviews={pendingReviews}
       />
-      <CartMenu cart={cart} wishlist={wishlist} />
+      <CartMenu cart={cart} wishlist={wishlist} onRemove={removeCartItem} />
     </>
   );
 

@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
-import { CheckCircle2, LoaderCircle } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { CheckCircle2, Heart, LoaderCircle, ShoppingCart } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNavbarData } from "@/contexts/NavbarDataContext";
 import { ApiError } from "@/lib/api";
-import { formatRupiah } from "@/lib/format";
+import { formatDateTime, formatRupiah } from "@/lib/format";
+import { loginHrefForCurrentPage } from "@/lib/redirect";
+import { navbarService } from "@/services/navbar.service";
 import {
   PAYMENT_METHODS,
   transactionService,
@@ -36,6 +39,12 @@ const addDays = (value: string, days: number) => {
   date.setDate(date.getDate() + days);
   return toDateInput(date);
 };
+
+// Bayar di tempat tidak punya tenggat; selain itu backend memberi batas waktu bayar
+const paymentNote = (deadline: string | null) =>
+  deadline
+    ? `Selesaikan pembayaran sebelum ${formatDateTime(deadline)} agar pesanan tidak dibatalkan otomatis.`
+    : "Menunggu konfirmasi pemilik.";
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900";
@@ -68,6 +77,30 @@ export default function ProductActions({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const { addToCart, setWishlisted, refresh: refreshNavbar } = useNavbarData();
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
+  const [inWishlist, setInWishlist] = useState(false);
+  const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
+
+  // Status tombol wishlist untuk user yang sedang login
+  useEffect(() => {
+    if (!isAuthenticated || !token) {
+      setInWishlist(false);
+      return;
+    }
+    let cancelled = false;
+    navbarService
+      .checkWishlist(productId, token)
+      .then((result) => {
+        if (!cancelled) setInWishlist(result.in_wishlist);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, token, productId]);
+
   const rentalDays = useMemo(() => {
     const diff =
       new Date(`${endDate}T00:00:00`).getTime() -
@@ -97,13 +130,66 @@ export default function ProductActions({
     if (endDate <= value) setEndDate(addDays(value, 1));
   };
 
+  // Simpan pilihan saat ini (mode & lama sewa) ke keranjang
+  const handleAddToCart = async () => {
+    setError(null);
+    setCartNotice(null);
+
+    if (!isAuthenticated) {
+      router.push(loginHrefForCurrentPage());
+      return;
+    }
+    if (mode === "sewa" && rentalDays < 1) {
+      setError("Tanggal selesai harus setelah tanggal mulai.");
+      return;
+    }
+
+    setIsAddingToCart(true);
+    try {
+      await addToCart(
+        mode === "sewa"
+          ? { product_id: productId, mode, rental_days: rentalDays }
+          : { product_id: productId, mode }
+      );
+      setCartNotice(
+        mode === "sewa"
+          ? `Ditambahkan ke keranjang: sewa ${rentalDays} hari.`
+          : "Ditambahkan ke keranjang."
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Gagal menambahkan ke keranjang.");
+    } finally {
+      setIsAddingToCart(false);
+    }
+  };
+
+  const handleToggleWishlist = async () => {
+    if (!isAuthenticated) {
+      router.push(loginHrefForCurrentPage());
+      return;
+    }
+
+    const next = !inWishlist;
+    setInWishlist(next); // langsung ubah tampilan, kembalikan kalau gagal
+    setIsTogglingWishlist(true);
+    try {
+      await setWishlisted(productId, next);
+    } catch (err) {
+      setInWishlist(!next);
+      setError(err instanceof ApiError ? err.message : "Gagal memperbarui wishlist.");
+    } finally {
+      setIsTogglingWishlist(false);
+    }
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     setSuccess(null);
 
     if (!isAuthenticated) {
-      router.push("/login");
+      // Setelah login, kembali ke halaman produk ini
+      router.push(loginHrefForCurrentPage());
       return;
     }
 
@@ -131,7 +217,7 @@ export default function ProductActions({
         setSuccess(
           `Pesanan sewa dibuat dengan total ${formatRupiah(
             Number(rental.total_harga)
-          )}. Menunggu konfirmasi pemilik.`
+          )}. ${paymentNote(rental.payment_deadline)}`
         );
       } else {
         const sale = await transactionService.createSale(
@@ -145,11 +231,13 @@ export default function ProductActions({
         setSuccess(
           `Pesanan pembelian dibuat dengan total ${formatRupiah(
             Number(sale.total_harga)
-          )}. Menunggu konfirmasi pemilik.`
+          )}. ${paymentNote(sale.payment_deadline)}`
         );
       }
-      // Muat ulang data server supaya stok terbaru tampil
+      // Muat ulang data server supaya stok terbaru tampil,
+      // dan navbar supaya notifikasi tenggat pembayaran langsung muncul
       router.refresh();
+      void refreshNavbar();
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Pesanan gagal dibuat."
@@ -304,6 +392,41 @@ export default function ProductActions({
                 ? "Sewa Sekarang"
                 : "Beli Sekarang"}
           </button>
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isAddingToCart || isLoading}
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-900 py-2.5 text-sm font-medium text-gray-900 transition-colors hover:bg-gray-100 disabled:opacity-60"
+            >
+              {isAddingToCart ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : (
+                <ShoppingCart className="h-4 w-4" />
+              )}
+              Tambah ke keranjang
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleWishlist}
+              disabled={isTogglingWishlist || isLoading}
+              aria-pressed={inWishlist}
+              aria-label={inWishlist ? "Hapus dari wishlist" : "Tambah ke wishlist"}
+              title={inWishlist ? "Hapus dari wishlist" : "Tambah ke wishlist"}
+              className="flex w-11 shrink-0 items-center justify-center rounded-lg border border-gray-900 text-gray-900 transition-colors hover:bg-gray-100 disabled:opacity-60"
+            >
+              <Heart
+                className={`h-4 w-4 ${inWishlist ? "fill-red-600 text-red-600" : ""}`}
+              />
+            </button>
+          </div>
+
+          {cartNotice && (
+            <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
+              {cartNotice}
+            </p>
+          )}
 
           {!isAuthenticated && (
             <p className="text-center text-xs text-gray-500">

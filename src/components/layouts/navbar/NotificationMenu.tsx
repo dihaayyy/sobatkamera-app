@@ -10,6 +10,7 @@ import {
   Store,
   Truck,
   Wallet,
+  XCircle,
   type LucideIcon,
 } from "lucide-react";
 import NavDropdown, { MenuEmpty, MenuHeader, MenuTabs } from "./NavDropdown";
@@ -33,10 +34,21 @@ const ORDER_STATUS: Record<
 
 type Filter = "semua" | "transaksi" | "tenggat";
 
-const isDeadline = (item: NotificationItem) => item.type !== "order";
+// Sama dengan pembagian kategori di backend (GET /notifications?category=...)
+const isDeadline = (item: NotificationItem) =>
+  item.type === "rental_deadline" || item.type === "payment_deadline";
 
 function describe(item: NotificationItem) {
   const kind = item.transaction === "sewa" ? "Sewa" : "Pembelian";
+
+  if (item.type === "payment_expired") {
+    return {
+      icon: XCircle,
+      iconClass: "bg-red-100 text-red-700",
+      title: `${kind} dibatalkan: pembayaran melewati tenggat`,
+      detail: null,
+    };
+  }
 
   if (item.type === "order" && item.status) {
     const status = ORDER_STATUS[item.status];
@@ -68,11 +80,18 @@ function describe(item: NotificationItem) {
 
 export default function NotificationMenu({
   notifications,
+  unreadCount,
+  onRead,
+  onReadAll,
 }: {
   notifications: NotificationItem[];
+  // Total dari backend; daftar notifikasi hanya berisi 10 terbaru
+  unreadCount: number;
+  onRead: (id: string) => void;
+  onReadAll: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("semua");
-  const unread = notifications.filter((item) => !item.read).length;
+  const unread = unreadCount;
   const deadlineCount = notifications.filter(
     (item) => isDeadline(item) && !item.read
   ).length;
@@ -88,6 +107,17 @@ export default function NotificationMenu({
       badge={unread}
     >
       <MenuHeader title="Notifikasi" href="/notifications" />
+      {unread > 0 && (
+        <div className="flex justify-end border-b border-gray-200 px-4 py-2">
+          <button
+            type="button"
+            onClick={onReadAll}
+            className="text-xs font-medium text-gray-600 hover:text-gray-900"
+          >
+            Tandai semua dibaca
+          </button>
+        </div>
+      )}
       <MenuTabs
         active={filter}
         onChange={setFilter}
@@ -108,6 +138,7 @@ export default function NotificationMenu({
               <li key={item.id}>
                 <Link
                   href={item.href}
+                  onClick={() => onRead(item.id)}
                   className={`flex gap-3 px-4 py-3 transition-colors hover:bg-gray-50 ${
                     item.read ? "" : "bg-gray-50/70"
                   }`}

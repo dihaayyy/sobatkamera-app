@@ -19,19 +19,31 @@ export type CreateSaleRequest = {
   payment_method?: string;
 };
 
-export type RentalTransaction = {
+export type TransactionStatus = "pending" | "confirmed" | "completed" | "cancelled";
+export type FulfillmentStatus = "diproses" | "siap_diambil" | "diantar" | "sampai";
+
+// Field pembayaran & pengiriman yang sama di transaksi sewa dan beli
+type TransactionProgress = {
+  status: TransactionStatus;
+  fulfillment_status: FulfillmentStatus;
+  payment_method: string | null;
+  payment_deadline: string | null; // null untuk bayar di tempat
+  paid_at: string | null;
+  created_at: string;
+};
+
+export type RentalTransaction = TransactionProgress & {
   rental_transaction_id: string;
   tanggal_mulai: string;
   tanggal_selesai: string;
   total_harga: string;
   deposit_amount: string | null;
-  status: "pending" | "confirmed" | "completed" | "cancelled";
 };
 
-export type SaleTransaction = {
+export type SaleTransaction = TransactionProgress & {
   sale_transaction_id: string;
   total_harga: string;
-  status: "pending" | "confirmed" | "completed" | "cancelled";
+  shipping_address: string | null;
 };
 
 export const transactionService = {

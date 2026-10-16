@@ -1,0 +1,117 @@
+// Bentuk data mentah dari backend untuk dropdown navbar.
+// Prisma Decimal dikirim sebagai string, DateTime sebagai ISO string.
+
+type ApiUserSummary = { user_id: string; name: string; fullname: string | null };
+
+type ApiProductSummary = {
+  product_id: string;
+  nama_kamera: string;
+  gambar: string | null;
+};
+
+export type ApiNotificationType =
+  | "order"
+  | "rental_deadline"
+  | "payment_deadline"
+  | "payment_expired";
+
+export type ApiFulfillmentStatus = "diproses" | "siap_diambil" | "diantar" | "sampai";
+
+// GET /notifications
+export type ApiNotification = {
+  notification_id: string;
+  type: ApiNotificationType;
+  transaction_type: "sewa" | "beli";
+  order_status: ApiFulfillmentStatus | null;
+  deadline: string | null;
+  amount: string | null;
+  is_read: boolean;
+  created_at: string;
+  rental_transaction_id: string | null;
+  sale_transaction_id: string | null;
+  product: ApiProductSummary;
+};
+
+export type ApiNotificationList = {
+  notifications: ApiNotification[];
+  unread_count: number;
+};
+
+// GET /chats
+export type ApiConversation = {
+  conversation_id: string;
+  last_message_at: string;
+  other_user: ApiUserSummary;
+  product: ApiProductSummary | null;
+  last_message: { content: string; created_at: string } | null;
+  unread_count: number;
+};
+
+export type ApiConversationList = {
+  conversations: ApiConversation[];
+  total_unread: number;
+};
+
+// GET /complaints/my-complaints
+export type ApiComplaint = {
+  complaint_id: string;
+  issue: string;
+  status: "menunggu" | "diproses" | "selesai";
+  has_unread_update: boolean;
+  updated_at: string;
+  product: ApiProductSummary;
+  rentalTransaction: { rental_transaction_id: string } | null;
+  saleTransaction: { sale_transaction_id: string } | null;
+};
+
+export type ApiComplaintList = { complaints: ApiComplaint[] };
+
+// GET /reviews/pending
+export type ApiPendingReview = {
+  product: ApiProductSummary & { owner: ApiUserSummary };
+  transaction_type: "sewa" | "beli";
+  transaction_id: string;
+  transaction_date: string;
+};
+
+type ApiShopProduct = ApiProductSummary & {
+  kota: string | null;
+  harga_sewa_per_hari: string | null;
+  harga_jual: string | null;
+  stok_sewa: number;
+  stok_jual: number;
+  status: "pending_verification" | "published";
+  owner: ApiUserSummary;
+};
+
+// GET /cart
+export type ApiCartItem = {
+  cart_item_id: string;
+  mode: "sewa" | "beli";
+  rental_days: number | null;
+  price: number;
+  subtotal: number;
+  is_available: boolean;
+  product: ApiShopProduct;
+};
+
+// POST /cart (produk & mode yang sama akan diperbarui, bukan diduplikasi)
+export type AddToCartRequest = {
+  product_id: string;
+  mode: "sewa" | "beli";
+  rental_days?: number; // wajib untuk sewa
+};
+
+export type ApiCart = {
+  items: ApiCartItem[];
+  total_items: number;
+  subtotal: number;
+};
+
+// GET /wishlist
+export type ApiWishlistItem = {
+  wishlist_item_id: string;
+  product: ApiShopProduct;
+};
+
+export type ApiWishlist = { items: ApiWishlistItem[] };

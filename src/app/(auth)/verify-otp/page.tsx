@@ -2,13 +2,19 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import { CircleCheck, LoaderCircle, Mail, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Alert } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, ArrowLeft, RefreshCw, CheckCircle } from "lucide-react";
+import {
+  AuthAlert,
+  AuthField,
+  AuthLayout,
+  AuthLoading,
+  SubmitButton,
+  TextLink,
+} from "@/components/auth/AuthUI";
+
+const OTP_LENGTH = 6;
+const RESEND_COOLDOWN_SECONDS = 60;
 
 function VerifyOtpForm() {
   const router = useRouter();
@@ -17,12 +23,14 @@ function VerifyOtpForm() {
 
   const emailFromParams = searchParams?.get("email") || "";
 
+  // Email biasanya dari URL (setelah register). Kalau halaman dibuka langsung, user mengisinya sendiri.
   const [email, setEmail] = useState(emailFromParams);
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [isVerified, setIsVerified] = useState(false);
   const [countdown, setCountdown] = useState(0);
 
   // Countdown timer for resend button
@@ -35,7 +43,7 @@ function VerifyOtpForm() {
   }, [countdown]);
 
   const handleOtpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, "").slice(0, 6);
+    const value = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH);
     setOtp(value);
     if (error) setError("");
   };
@@ -45,13 +53,13 @@ function VerifyOtpForm() {
     e?.preventDefault();
     if (isLoading) return; // cegah kirim dua kali
 
-    if (!otp) {
-      setError("OTP harus diisi");
+    if (!email) {
+      setError("Email harus diisi");
       return;
     }
 
-    if (otp.length !== 6) {
-      setError("Kode OTP harus 6 digit");
+    if (otp.length !== OTP_LENGTH) {
+      setError(`Kode OTP harus ${OTP_LENGTH} digit`);
       return;
     }
 
@@ -60,7 +68,7 @@ function VerifyOtpForm() {
 
     try {
       await verifyOtp(email, otp);
-      setSuccess("Email berhasil diverifikasi!");
+      setIsVerified(true);
 
       // Redirect to login after 2 seconds
       setTimeout(() => {
@@ -93,8 +101,8 @@ function VerifyOtpForm() {
 
     try {
       await requestOtp(email);
-      setSuccess("Kode OTP baru telah dikirim ke email Anda!");
-      setCountdown(60); // 60 seconds countdown
+      setSuccess("Kode OTP baru telah dikirim ke email kamu!");
+      setCountdown(RESEND_COOLDOWN_SECONDS);
       setTimeout(() => setSuccess(""), 5000);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengirim ulang OTP");
@@ -105,154 +113,124 @@ function VerifyOtpForm() {
 
   // Auto-submit when OTP is complete
   useEffect(() => {
-    if (otp.length === 6 && email) {
+    if (otp.length === OTP_LENGTH && email) {
       handleSubmit();
     }
   }, [otp]);
 
-  if (success && success.includes("berhasil diverifikasi")) {
+  if (isVerified) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <Card>
-            <CardContent className="text-center py-12">
-              <div className="mx-auto h-16 w-16 bg-green-600 rounded-full flex items-center justify-center mb-6">
-                <CheckCircle className="h-8 w-8 text-white" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">
-                Verifikasi Berhasil!
-              </h2>
-              <p className="text-gray-600 mb-6">
-                Email Anda telah berhasil diverifikasi. Anda akan diarahkan ke
-                halaman login.
-              </p>
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600 mx-auto"></div>
-            </CardContent>
-          </Card>
+      <AuthLayout
+        icon={CircleCheck}
+        title="Verifikasi berhasil!"
+        subtitle="Email kamu sudah terverifikasi. Sebentar lagi kamu diarahkan ke halaman masuk."
+      >
+        <div className="flex items-center gap-3 text-sm text-gray-600">
+          <LoaderCircle className="h-5 w-5 animate-spin" />
+          Mengarahkan ke halaman masuk...
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="mx-auto h-16 w-16 bg-green-600 rounded-full flex items-center justify-center mb-4">
-            <Shield className="h-8 w-8 text-white" />
-          </div>
-          <h2 className="text-3xl font-bold text-gray-900">Verifikasi Email</h2>
-          <p className="mt-2 text-gray-600">
-            Masukkan kode OTP 6 digit yang telah dikirim ke:
+    <AuthLayout
+      icon={ShieldCheck}
+      title="Verifikasi email"
+      subtitle={
+        emailFromParams ? (
+          <>
+            Masukkan {OTP_LENGTH} digit kode yang dikirim ke{" "}
+            <span className="font-semibold text-gray-900">{emailFromParams}</span>.
+          </>
+        ) : (
+          `Masukkan email dan ${OTP_LENGTH} digit kode yang dikirim ke email kamu.`
+        )
+      }
+      footer={
+        <>
+          Salah email? <TextLink href="/register">Daftar ulang</TextLink> atau{" "}
+          <TextLink href="/login">kembali masuk</TextLink>
+        </>
+      }
+    >
+      {error && <AuthAlert variant="error">{error}</AuthAlert>}
+      {success && <AuthAlert variant="success">{success}</AuthAlert>}
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {!emailFromParams && (
+          <AuthField
+            label="Email"
+            icon={Mail}
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            placeholder="nama@email.com"
+          />
+        )}
+
+        <div>
+          <label htmlFor="otp" className="mb-1.5 block text-sm font-medium text-gray-900">
+            Kode verifikasi
+          </label>
+          <input
+            id="otp"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={otp}
+            onChange={handleOtpChange}
+            required
+            maxLength={OTP_LENGTH}
+            placeholder={"•".repeat(OTP_LENGTH)}
+            aria-describedby="otp-hint"
+            className="h-14 w-full rounded-xl border border-gray-200 bg-gray-100 text-center font-mono text-2xl tracking-[0.6em] text-gray-900 outline-none transition-colors placeholder:text-gray-300 focus:border-gray-900 focus:bg-white"
+          />
+          <p id="otp-hint" className="mt-1.5 text-xs text-gray-500">
+            Kode berlaku selama 10 menit. Verifikasi berjalan otomatis setelah{" "}
+            {OTP_LENGTH} digit terisi.
           </p>
-          <p className="font-medium text-gray-900">{email}</p>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-center text-gray-900">
-              Kode Verifikasi
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {error && (
-              <Alert type="error" className="mb-6 bg-red-500">
-                {error}
-              </Alert>
-            )}
+        <SubmitButton
+          loading={isLoading}
+          loadingText="Memverifikasi..."
+          disabled={otp.length !== OTP_LENGTH}
+        >
+          Verifikasi
+        </SubmitButton>
+      </form>
 
-            {success && (
-              <Alert type="success" className="mb-6 bg-green-500">
-                {success}
-              </Alert>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* OTP Field */}
-              <div>
-                <label
-                  htmlFor="otp"
-                  className="block text-sm font-medium text-gray-900 mb-2 "
-                >
-                  Kode Verifikasi OTP
-                </label>
-                <div className="relative outline-1 outline-blue-700 focus-within:outline-3 focus-within:outline-blue-700 rounded-md transition-shadow duration-200">
-                  <Input
-                    id="otp"
-                    type="text"
-                    value={otp}
-                    onChange={handleOtpChange}
-                    required
-                    placeholder="123456"
-                    maxLength={6}
-                    className="text-center text-3xl tracking-widest font-mono text-gray-900"
-                  />
-                </div>
-                <p className="mt-1 text-sm text-gray-500">
-                  Kode akan expired dalam 10 menit
-                </p>
-              </div>
-
-              {/* Submit Button */}
-              <Button
-                type="submit"
-                className="w-full bg-blue-600"
-                disabled={isLoading || otp.length !== 6}
-              >
-                {isLoading ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Memverifikasi...
-                  </>
-                ) : (
-                  "Verifikasi OTP"
-                )}
-              </Button>
-            </form>
-
-            {/* Resend OTP */}
-            <div className="mt-6 text-center">
-              <p className="text-sm text-gray-600 mb-3">Tidak menerima kode?</p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleResendOtp}
-                disabled={isResending || countdown > 0}
-                className="w-full"
-              >
-                {isResending ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin mr-2" />
-                    Mengirim...
-                  </>
-                ) : countdown > 0 ? (
-                  `Kirim ulang dalam ${countdown}s`
-                ) : (
-                  "Kirim Ulang OTP"
-                )}
-              </Button>
-            </div>
-
-            {/* Back to Login */}
-            <div className="mt-6 text-center">
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-800 text-sm"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Kembali ke Login
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="mt-6 flex items-center justify-between gap-4 rounded-xl bg-gray-50 px-4 py-3 text-sm">
+        <span className="text-gray-600">Tidak menerima kode?</span>
+        <button
+          type="button"
+          onClick={handleResendOtp}
+          disabled={isResending || countdown > 0}
+          className="flex items-center gap-1.5 font-semibold text-gray-900 hover:text-gray-600 disabled:cursor-not-allowed disabled:text-gray-400"
+        >
+          {isResending ? (
+            <>
+              <RefreshCw className="h-4 w-4 animate-spin" />
+              Mengirim...
+            </>
+          ) : countdown > 0 ? (
+            `Kirim ulang (${countdown}s)`
+          ) : (
+            "Kirim ulang"
+          )}
+        </button>
       </div>
-    </div>
+    </AuthLayout>
   );
 }
 
 export default function VerifyOtpPage() {
-  <Suspense>
-    <VerifyOtpForm />
-  </Suspense>;
+  return (
+    <Suspense fallback={<AuthLoading title="Verifikasi email" />}>
+      <VerifyOtpForm />
+    </Suspense>
+  );
 }

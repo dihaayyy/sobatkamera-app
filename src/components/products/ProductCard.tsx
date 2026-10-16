@@ -2,9 +2,22 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Camera, Check, MapPin, ShoppingCart, Star, Store } from "lucide-react";
+import {
+  Camera,
+  Check,
+  LoaderCircle,
+  MapPin,
+  ShoppingCart,
+  Star,
+  Store,
+} from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavbarData } from "@/contexts/NavbarDataContext";
+import { ApiError } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
+import { loginHrefForCurrentPage } from "@/lib/redirect";
 import type { ProductCardData } from "@/types/product";
 
 const actionBase =
@@ -13,19 +26,48 @@ const disabledAction =
   "pointer-events-none border border-gray-200 bg-gray-100 text-gray-400";
 
 export default function ProductCard({ product }: { product: ProductCardData }) {
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
+  const { addToCart } = useNavbarData();
   const [justAdded, setJustAdded] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const detailHref = `/product/${product.id}`;
   const canRent = product.rentPricePerDay !== undefined;
   const canBuy = product.sellPrice !== undefined;
 
   useEffect(() => {
-    if (!justAdded) return;
-    const timer = setTimeout(() => setJustAdded(false), 1500);
+    if (!justAdded && !error) return;
+    const timer = setTimeout(() => {
+      setJustAdded(false);
+      setError(null);
+    }, justAdded ? 1500 : 3000);
     return () => clearTimeout(timer);
-  }, [justAdded]);
+  }, [justAdded, error]);
 
-  // Dummy: nanti diganti dengan request ke API keranjang
-  const handleAddToCart = () => setJustAdded(true);
+  // Dari kartu langsung: sewa 1 hari kalau bisa disewa, selain itu beli.
+  // Lama sewa bisa diubah di halaman produk.
+  const handleAddToCart = async () => {
+    if (!isAuthenticated) {
+      router.push(loginHrefForCurrentPage());
+      return;
+    }
+
+    setIsAdding(true);
+    setError(null);
+    try {
+      await addToCart(
+        canRent
+          ? { product_id: product.id, mode: "sewa", rental_days: 1 }
+          : { product_id: product.id, mode: "beli" }
+      );
+      setJustAdded(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Gagal menambahkan ke keranjang.");
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-shadow hover:shadow-lg">
@@ -118,15 +160,18 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
             <button
               type="button"
               onClick={handleAddToCart}
+              disabled={isAdding || (!canRent && !canBuy)}
               aria-label={`Tambahkan ${product.name} ke keranjang`}
               title="Tambahkan ke keranjang"
-              className={`${actionBase} w-9 shrink-0 border ${
+              className={`${actionBase} w-9 shrink-0 border disabled:opacity-60 ${
                 justAdded
                   ? "border-green-600 bg-green-600 text-white"
                   : "border-gray-900 bg-white text-gray-900 hover:bg-gray-100"
               }`}
             >
-              {justAdded ? (
+              {isAdding ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : justAdded ? (
                 <Check className="h-4 w-4" />
               ) : (
                 <ShoppingCart className="h-4 w-4" />
@@ -159,6 +204,11 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
               Beli Sekarang
             </Link>
           </div>
+          {error && (
+            <p role="alert" className="mt-2 text-xs text-red-600">
+              {error}
+            </p>
+          )}
         </div>
       </div>
     </article>

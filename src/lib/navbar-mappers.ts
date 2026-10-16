@@ -1,0 +1,107 @@
+// Ubah data mentah backend ke tipe yang dipakai komponen dropdown navbar.
+import type {
+  CartItem,
+  ChatThread,
+  Complaint,
+  NotificationItem,
+  PendingReview,
+  WishlistItem,
+} from "@/lib/navbar-data";
+import type {
+  ApiCartItem,
+  ApiComplaint,
+  ApiConversation,
+  ApiNotification,
+  ApiPendingReview,
+  ApiWishlistItem,
+} from "@/types/navbar-api";
+
+const toNumber = (value: string | null) =>
+  value === null ? undefined : Number(value);
+
+// Kode pesanan pendek untuk ditampilkan, contoh: "SK-4F9A2C"
+export const orderCode = (transactionId: string) =>
+  `SK-${transactionId.slice(-6).toUpperCase()}`;
+
+export function mapNotification(item: ApiNotification): NotificationItem {
+  return {
+    id: item.notification_id,
+    type: item.type,
+    productName: item.product.nama_kamera,
+    transaction: item.transaction_type,
+    status: item.order_status ?? undefined,
+    deadline: item.deadline ?? undefined,
+    amount: toNumber(item.amount),
+    createdAt: item.created_at,
+    read: item.is_read,
+    href: "/orders",
+  };
+}
+
+export function mapConversation(item: ApiConversation): ChatThread {
+  return {
+    id: item.conversation_id,
+    storeName: item.other_user.name,
+    productName: item.product?.nama_kamera,
+    lastMessage: item.last_message?.content ?? "Belum ada pesan",
+    updatedAt: item.last_message?.created_at ?? item.last_message_at,
+    unread: item.unread_count,
+    href: `/chat?c=${item.conversation_id}`,
+  };
+}
+
+export function mapComplaint(item: ApiComplaint): Complaint {
+  const transactionId =
+    item.rentalTransaction?.rental_transaction_id ??
+    item.saleTransaction?.sale_transaction_id ??
+    item.complaint_id;
+
+  return {
+    id: item.complaint_id,
+    orderCode: orderCode(transactionId),
+    productName: item.product.nama_kamera,
+    issue: item.issue,
+    status: item.status,
+    updatedAt: item.updated_at,
+    unread: item.has_unread_update,
+    href: `/complaints/${item.complaint_id}`,
+  };
+}
+
+export function mapPendingReview(item: ApiPendingReview): PendingReview {
+  return {
+    id: item.transaction_id,
+    productName: item.product.nama_kamera,
+    storeName: item.product.owner.name,
+    // Backend mengirim tanggal transaksi dibuat, bukan tanggal selesai
+    completedAt: item.transaction_date,
+    href: `/reviews?product=${item.product.product_id}`,
+  };
+}
+
+export function mapCartItem(item: ApiCartItem): CartItem {
+  return {
+    id: item.cart_item_id,
+    productName: item.product.nama_kamera,
+    storeName: item.product.owner.name,
+    mode: item.mode,
+    price: item.price,
+    days: item.rental_days ?? undefined,
+    image: item.product.gambar ?? undefined,
+    available: item.is_available,
+  };
+}
+
+export function mapWishlistItem(item: ApiWishlistItem): WishlistItem {
+  const { product } = item;
+  return {
+    id: item.wishlist_item_id,
+    productName: product.nama_kamera,
+    storeName: product.owner.name,
+    rentPricePerDay:
+      product.stok_sewa > 0 ? toNumber(product.harga_sewa_per_hari) : undefined,
+    sellPrice: product.stok_jual > 0 ? toNumber(product.harga_jual) : undefined,
+    image: product.gambar ?? undefined,
+    href: `/product/${product.product_id}`,
+  };
+}
