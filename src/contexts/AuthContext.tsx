@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, useEffect, ReactNode } from 'react';
 import { authService, type User, type ApiResponse } from '@/services/auth.service';
 
 interface AuthContextType {
@@ -12,7 +12,7 @@ interface AuthContextType {
   register: (name: string, email: string, password: string) => Promise<ApiResponse>;
   verifyOtp: (email: string, otp: string) => Promise<ApiResponse>;
   requestOtp: (email: string) => Promise<ApiResponse>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -119,17 +119,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const logout = () => {
+  // Di-memo supaya aman dipakai sebagai dependency hook lain (mis. polling navbar)
+  const logout = useCallback(async () => {
+    // Cabut token di backend dulu agar tidak bisa dipakai lagi.
+    // Gagal (server mati / token sudah tidak valid) tetap lanjut logout di browser.
+    if (token) {
+      await authService.logout(token).catch(() => undefined);
+    }
+
     setToken(null);
     setUser(null);
-    
+
     // Remove cookies
     authService.removeCookie('auth_token');
     authService.removeCookie('user_data');
-    
+
     // Redirect to login
     window.location.href = '/login';
-  };
+  }, [token]);
 
   const value = {
     user,

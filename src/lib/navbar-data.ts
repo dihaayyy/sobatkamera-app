@@ -106,38 +106,31 @@ export const EMPTY_NAVBAR_DATA: NavbarData = {
   wishlist: [],
 };
 
-// Ambil semua data dropdown. Hanya bagian yang berhasil yang dikembalikan,
-// jadi satu endpoint gagal tidak menghapus data bagian lain.
+// Ambil semua data dropdown dalam satu request (GET /me/summary).
+// Hanya bagian yang berhasil dimuat backend yang dikembalikan,
+// jadi satu bagian gagal tidak menghapus data bagian lain.
 export async function fetchNavbarData(token: string): Promise<Partial<NavbarData>> {
-  const [notifications, chats, complaints, pendingReviews, cart, wishlist] =
-    await Promise.allSettled([
-      navbarService.notifications(token),
-      navbarService.conversations(token),
-      navbarService.complaints(token),
-      navbarService.pendingReviews(token),
-      navbarService.cart(token),
-      navbarService.wishlist(token),
-    ]);
+  const summary = await navbarService.summary(token);
 
   const result: Partial<NavbarData> = {};
-  if (notifications.status === "fulfilled") {
-    result.notifications = notifications.value.notifications.map(mapNotification);
-    result.unreadNotificationCount = notifications.value.unread_count;
+  if (summary.notifications) {
+    result.notifications = summary.notifications.notifications.map(mapNotification);
+    result.unreadNotificationCount = summary.notifications.unread_count;
   }
-  if (chats.status === "fulfilled") {
-    result.chats = chats.value.conversations.map(mapConversation);
+  if (summary.conversations) {
+    result.chats = summary.conversations.conversations.map(mapConversation);
   }
-  if (complaints.status === "fulfilled") {
-    result.complaints = complaints.value.complaints.map(mapComplaint);
+  if (summary.complaints) {
+    result.complaints = summary.complaints.complaints.map(mapComplaint);
   }
-  if (pendingReviews.status === "fulfilled") {
-    result.pendingReviews = pendingReviews.value.map(mapPendingReview);
+  if (summary.pending_reviews) {
+    result.pendingReviews = summary.pending_reviews.map(mapPendingReview);
   }
-  if (cart.status === "fulfilled") {
-    result.cart = cart.value.items.map(mapCartItem);
+  if (summary.cart) {
+    result.cart = summary.cart.items.map(mapCartItem);
   }
-  if (wishlist.status === "fulfilled") {
-    result.wishlist = wishlist.value.items.map(mapWishlistItem);
+  if (summary.wishlist) {
+    result.wishlist = summary.wishlist.items.map(mapWishlistItem);
   }
   return result;
 }

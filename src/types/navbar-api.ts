@@ -115,3 +115,14 @@ export type ApiWishlistItem = {
 };
 
 export type ApiWishlist = { items: ApiWishlistItem[] };
+
+// GET /me/summary: semua data navbar dalam satu request.
+// Bagian yang gagal dimuat di backend bernilai null.
+export type ApiNavbarSummary = {
+  notifications: ApiNotificationList | null;
+  conversations: ApiConversationList | null;
+  complaints: ApiComplaintList | null;
+  pending_reviews: ApiPendingReview[] | null;
+  cart: ApiCart | null;
+  wishlist: ApiWishlist | null;
+};

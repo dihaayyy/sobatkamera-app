@@ -86,6 +86,15 @@ class AuthService {
     return this.makeRequest('/auth/request-otp', 'POST', requestData);
   }
 
+  // Cabut token di backend. Dibatasi 3 detik supaya tombol logout tidak menggantung.
+  async logout(token: string): Promise<void> {
+    await fetch(`${API_BASE_URL}/auth/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(3000),
+    });
+  }
+
   // Cookie management
   setCookie(name: string, value: string, days: number = 7) {
     const expires = new Date();

@@ -15,6 +15,7 @@ import {
   type NavbarData,
 } from "@/lib/navbar-data";
 import { navbarService } from "@/services/navbar.service";
+import { ApiError } from "@/lib/api";
 import type { AddToCartRequest } from "@/types/navbar-api";
 
 const REFRESH_INTERVAL_MS = 60_000;
@@ -35,15 +36,21 @@ const NavbarDataContext = createContext<NavbarDataContextType | undefined>(
 // Data navbar dibagi lewat context supaya komponen lain (kartu produk, halaman produk)
 // bisa mengubah keranjang/wishlist dan badge navbar langsung ikut terbarui.
 export function NavbarDataProvider({ children }: { children: ReactNode }) {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, logout } = useAuth();
   const activeToken = isAuthenticated ? token : null;
   const [data, setData] = useState<NavbarData>(EMPTY_NAVBAR_DATA);
 
   const refresh = useCallback(async () => {
     if (!activeToken) return;
-    const updates = await fetchNavbarData(activeToken);
-    setData((previous) => ({ ...previous, ...updates }));
-  }, [activeToken]);
+    try {
+      const updates = await fetchNavbarData(activeToken);
+      setData((previous) => ({ ...previous, ...updates }));
+    } catch (error) {
+      // Token ditolak backend (logout dari perangkat lain / kedaluwarsa): keluarkan user.
+      // Error lain (mis. server sedang mati): tetap tampilkan data terakhir.
+      if (error instanceof ApiError && error.status === 401) logout();
+    }
+  }, [activeToken, logout]);
 
   // Kosong saat belum login. Saat login, diambil sekali lalu diperbarui tiap 60 detik
   // dan setiap kali tab browser kembali aktif.

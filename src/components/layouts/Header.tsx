@@ -70,8 +70,8 @@ export default function Header() {
   }, []);
 
   const handleLogout = () => {
-    logout();
     setIsMobileMenuOpen(false);
+    void logout();
   };
 
   const toggleMobileMenu = () => {

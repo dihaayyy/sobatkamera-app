@@ -1,39 +1,15 @@
 import { apiFetch } from "@/lib/api";
 import type {
   AddToCartRequest,
-  ApiCart,
   ApiCartItem,
-  ApiComplaintList,
-  ApiConversationList,
-  ApiNotificationList,
-  ApiPendingReview,
-  ApiWishlist,
+  ApiNavbarSummary,
 } from "@/types/navbar-api";
-
-const DROPDOWN_LIMIT = 10;
 
 // Semua endpoint ini wajib login, jadi token selalu dikirim
 export const navbarService = {
-  notifications: (token: string) =>
-    apiFetch<ApiNotificationList>("/notifications", {
-      token,
-      query: { limit: DROPDOWN_LIMIT },
-    }),
-  conversations: (token: string) =>
-    apiFetch<ApiConversationList>("/chats", { token }),
-  complaints: (token: string) =>
-    apiFetch<ApiComplaintList>("/complaints/my-complaints", {
-      token,
-      query: { limit: DROPDOWN_LIMIT },
-    }),
-  pendingReviews: (token: string) =>
-    apiFetch<ApiPendingReview[]>("/reviews/pending", { token }),
-  cart: (token: string) => apiFetch<ApiCart>("/cart", { token }),
-  wishlist: (token: string) =>
-    apiFetch<ApiWishlist>("/wishlist", {
-      token,
-      query: { limit: DROPDOWN_LIMIT },
-    }),
+  // Notifikasi, chat, komplain, ulasan, keranjang & wishlist sekaligus (10 terbaru per bagian)
+  summary: (token: string) =>
+    apiFetch<ApiNavbarSummary>("/me/summary", { token }),
 
   // Notifikasi
   markNotificationRead: (id: string, token: string) =>
