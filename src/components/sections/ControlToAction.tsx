@@ -41,7 +41,7 @@ export default function ControlToAction() {
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/register"
+                href="/store/activate"
                 className="rounded-lg bg-white px-6 py-3 text-center font-medium text-black transition-colors hover:bg-gray-200"
               >
                 Mulai Sewakan

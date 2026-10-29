@@ -1,3 +1,5 @@
+import type { ApiStoreSummary } from "@/types/store";
+
 // Data yang dipakai komponen kartu produk
 export type ProductCardData = {
   id: string;
@@ -37,9 +39,42 @@ export type ApiProduct = {
   created_at: string;
   updated_at: string;
   owner_id: string;
-  owner: { user_id: string; name: string; fullname: string | null };
+  owner: {
+    user_id: string;
+    name: string;
+    fullname: string | null;
+    // null untuk owner yang belum punya toko
+    store?: ApiStoreSummary | null;
+  };
   reviews: ApiReview[];
 };
+
+// GET /products/user/my-products: produk milik penjual yang login (tanpa data owner)
+export type ApiMyProduct = Omit<ApiProduct, "owner" | "reviews"> & {
+  reviews: { rating: number }[];
+};
+
+export type MyProductListResponse = {
+  products: ApiMyProduct[];
+  meta: PaginationMeta;
+};
+
+// Body POST /products dan PUT /products/:id
+export type ProductInput = {
+  nama_kamera: string;
+  kategori: string;
+  deskripsi?: string;
+  gambar?: string;
+  kota?: string;
+  stok_sewa: number;
+  stok_jual: number;
+  harga_sewa_per_hari?: number;
+  harga_jual?: number;
+};
+
+// Nama yang ditampilkan sebagai penjual: nama toko, atau nama akun untuk data lama
+export const sellerName = (owner: ApiProduct["owner"]) =>
+  owner.store?.nama_toko ?? owner.name;
 
 export type PaginationMeta = {
   total: number;

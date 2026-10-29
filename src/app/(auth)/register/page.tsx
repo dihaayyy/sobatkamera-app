@@ -4,14 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, User } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { AuthLayout, TextLink } from "@/components/auth/AuthUI";
 import {
-  AuthAlert,
-  AuthField,
-  AuthLayout,
+  FormAlert,
+  FormField,
   PasswordField,
   SubmitButton,
-  TextLink,
-} from "@/components/auth/AuthUI";
+} from "@/components/ui/form-field";
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -61,7 +60,9 @@ export default function RegisterPage() {
       // Redirect to OTP verification with email parameter
       router.push(`/verify-otp?email=${encodeURIComponent(formData.email)}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Terjadi kesalahan saat mendaftar");
+      setError(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat mendaftar",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -81,10 +82,10 @@ export default function RegisterPage() {
         </>
       }
     >
-      {error && <AuthAlert variant="error">{error}</AuthAlert>}
+      {error && <FormAlert variant="error">{error}</FormAlert>}
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <AuthField
+        <FormField
           label="Nama"
           icon={User}
           name="name"
@@ -94,10 +95,9 @@ export default function RegisterPage() {
           onChange={handleChange}
           required
           placeholder="Nama atau nama tokomu"
-          hint="Nama ini tampil di navbar dan di produk yang kamu sewakan."
         />
 
-        <AuthField
+        <FormField
           label="Email"
           icon={Mail}
           name="email"

@@ -5,12 +5,14 @@ import Link from "next/link";
 import { ArrowRight, Mail, Send } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  AuthAlert,
-  AuthField,
   AuthLayout,
-  SubmitButton,
   TextLink,
 } from "@/components/auth/AuthUI";
+import {
+  FormAlert,
+  FormField,
+  SubmitButton,
+} from "@/components/ui/form-field";
 
 export default function RequestOtpPage() {
   const { requestOtp } = useAuth();
@@ -47,11 +49,11 @@ export default function RequestOtpPage() {
         </>
       }
     >
-      {message && <AuthAlert variant="success">{message}</AuthAlert>}
-      {error && <AuthAlert variant="error">{error}</AuthAlert>}
+      {message && <FormAlert variant="success">{message}</FormAlert>}
+      {error && <FormAlert variant="error">{error}</FormAlert>}
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <AuthField
+        <FormField
           label="Email"
           icon={Mail}
           type="email"

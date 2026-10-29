@@ -15,7 +15,7 @@ import {
   productService,
   toNumber,
 } from "@/services/product.service";
-import type { ApiProduct } from "@/types/product";
+import { sellerName, type ApiProduct } from "@/types/product";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -129,7 +129,7 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
               <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-700">
                 <span className="flex items-center gap-1.5">
                   <Store className="h-4 w-4" />
-                  {product.owner.name}
+                  {sellerName(product.owner)}
                 </span>
                 {product.kota && (
                   <span className="flex items-center gap-1.5">

@@ -1,5 +1,6 @@
 // Bentuk data mentah dari backend untuk dropdown navbar.
 // Prisma Decimal dikirim sebagai string, DateTime sebagai ISO string.
+import type { ApiStore } from "@/types/store";
 
 type ApiUserSummary = { user_id: string; name: string; fullname: string | null };
 
@@ -40,6 +41,8 @@ export type ApiNotificationList = {
 // GET /chats
 export type ApiConversation = {
   conversation_id: string;
+  buyer_id: string;
+  seller_id: string;
   last_message_at: string;
   other_user: ApiUserSummary;
   product: ApiProductSummary | null;
@@ -125,4 +128,6 @@ export type ApiNavbarSummary = {
   pending_reviews: ApiPendingReview[] | null;
   cart: ApiCart | null;
   wishlist: ApiWishlist | null;
+  // null juga berarti user belum mengaktifkan toko
+  store: ApiStore | null;
 };

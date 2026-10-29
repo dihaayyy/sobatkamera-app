@@ -2,6 +2,7 @@
 // Diambil dari backend lalu diubah ke tipe di bawah oleh fungsi di navbar-mappers.ts.
 // State & aksinya ada di contexts/NavbarDataContext.tsx.
 import { navbarService } from "@/services/navbar.service";
+import type { ApiStore } from "@/types/store";
 import {
   mapCartItem,
   mapComplaint,
@@ -35,6 +36,8 @@ export type NotificationItem = {
 
 export type ChatThread = {
   id: string;
+  // Pemilik produk di percakapan ini. Sama dengan user yang login = chat dari pembeli.
+  sellerId: string;
   storeName: string;
   productName?: string;
   lastMessage: string;
@@ -94,6 +97,8 @@ export type NavbarData = {
   pendingReviews: PendingReview[];
   cart: CartItem[];
   wishlist: WishlistItem[];
+  // undefined = belum dimuat, null = belum mengaktifkan toko
+  store: ApiStore | null | undefined;
 };
 
 export const EMPTY_NAVBAR_DATA: NavbarData = {
@@ -104,6 +109,7 @@ export const EMPTY_NAVBAR_DATA: NavbarData = {
   pendingReviews: [],
   cart: [],
   wishlist: [],
+  store: undefined,
 };
 
 // Ambil semua data dropdown dalam satu request (GET /me/summary).
@@ -132,6 +138,8 @@ export async function fetchNavbarData(token: string): Promise<Partial<NavbarData
   if (summary.wishlist) {
     result.wishlist = summary.wishlist.items.map(mapWishlistItem);
   }
+  // Selalu ditimpa: null di sini berarti toko memang belum aktif
+  result.store = summary.store;
   return result;
 }
 

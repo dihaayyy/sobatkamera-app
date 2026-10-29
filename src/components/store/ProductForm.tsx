@@ -1,0 +1,314 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { Camera, ImageIcon, MapPin, Package } from "lucide-react";
+import { ApiError } from "@/lib/api";
+import { categories } from "@/lib/categories";
+import { productService, toNumber } from "@/services/product.service";
+import type { ApiProduct, ProductInput } from "@/types/product";
+import {
+  FormAlert,
+  FormField,
+  SelectField,
+  SubmitButton,
+  TextareaField,
+} from "@/components/ui/form-field";
+
+type ProductFormProps =
+  | { mode: "create"; defaultKota: string; product?: undefined }
+  | { mode: "edit"; defaultKota: string; product: ApiProduct };
+
+const MIN_DESCRIPTION = 10;
+
+const isHttpsUrl = (value: string) => {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+const priceText = (value: string | null) => {
+  const number = toNumber(value);
+  return number === undefined ? "" : String(number);
+};
+
+// Satu blok "Sewakan" / "Jual": centang untuk mengaktifkan, lalu isi harga & stok
+function OfferSection({
+  title,
+  description,
+  enabled,
+  onToggle,
+  priceLabel,
+  priceName,
+  price,
+  stockName,
+  stock,
+  onChange,
+}: {
+  title: string;
+  description: string;
+  enabled: boolean;
+  onToggle: (enabled: boolean) => void;
+  priceLabel: string;
+  priceName: string;
+  price: string;
+  stockName: string;
+  stock: string;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}) {
+  return (
+    <fieldset className={`rounded-2xl border p-4 ${enabled ? "border-gray-900" : "border-gray-200"}`}>
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(event) => onToggle(event.target.checked)}
+          className="mt-1 h-4 w-4 accent-black"
+        />
+        <span>
+          <span className="block font-semibold text-gray-900">{title}</span>
+          <span className="block text-sm text-gray-500">{description}</span>
+        </span>
+      </label>
+
+      {enabled && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <FormField
+            label={priceLabel}
+            name={priceName}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            step={1000}
+            value={price}
+            onChange={onChange}
+            required
+            placeholder="150000"
+            hint={price ? `Rp ${Number(price).toLocaleString("id-ID")}` : undefined}
+          />
+          <FormField
+            label="Stok"
+            name={stockName}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            step={1}
+            value={stock}
+            onChange={onChange}
+            required
+            placeholder="1"
+          />
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+export default function ProductForm({ mode, defaultKota, product }: ProductFormProps) {
+  const router = useRouter();
+
+  const [form, setForm] = useState({
+    nama_kamera: product?.nama_kamera ?? "",
+    kategori: product?.kategori ?? "",
+    deskripsi: product?.deskripsi ?? "",
+    gambar: product?.gambar ?? "",
+    kota: product?.kota ?? (defaultKota === "-" ? "" : defaultKota),
+    harga_sewa: priceText(product?.harga_sewa_per_hari ?? null),
+    stok_sewa: product && product.stok_sewa > 0 ? String(product.stok_sewa) : "1",
+    harga_jual: priceText(product?.harga_jual ?? null),
+    stok_jual: product && product.stok_jual > 0 ? String(product.stok_jual) : "1",
+  });
+  // Produk baru: default disewakan. Edit: aktif kalau ada harga & stok.
+  const [rentEnabled, setRentEnabled] = useState(
+    product ? product.stok_sewa > 0 && product.harga_sewa_per_hari !== null : true
+  );
+  const [sellEnabled, setSellEnabled] = useState(
+    product ? product.stok_jual > 0 && product.harga_jual !== null : false
+  );
+  const [imageFailed, setImageFailed] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleChange = (
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    setForm({ ...form, [event.target.name]: event.target.value });
+    if (event.target.name === "gambar") setImageFailed(false);
+    if (error) setError("");
+  };
+
+  const validate = () => {
+    if (!form.kategori) return "Pilih kategori produk.";
+    if (!rentEnabled && !sellEnabled) return "Aktifkan minimal salah satu: disewakan atau dijual.";
+    if (form.deskripsi.trim() && form.deskripsi.trim().length < MIN_DESCRIPTION) {
+      return `Deskripsi minimal ${MIN_DESCRIPTION} karakter, atau kosongkan saja.`;
+    }
+    if (form.gambar.trim() && !isHttpsUrl(form.gambar.trim())) {
+      return "URL gambar harus diawali https://";
+    }
+    return null;
+  };
+
+  const buildPayload = (): ProductInput => ({
+    nama_kamera: form.nama_kamera.trim(),
+    kategori: form.kategori,
+    deskripsi: form.deskripsi.trim() || undefined,
+    gambar: form.gambar.trim() || undefined,
+    kota: form.kota.trim() || undefined,
+    // Backend belum bisa mengosongkan harga, jadi "tidak disewakan/dijual" = stok 0
+    stok_sewa: rentEnabled ? Number(form.stok_sewa) : 0,
+    stok_jual: sellEnabled ? Number(form.stok_jual) : 0,
+    harga_sewa_per_hari: rentEnabled ? Number(form.harga_sewa) : undefined,
+    harga_jual: sellEnabled ? Number(form.harga_jual) : undefined,
+  });
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const problem = validate();
+    if (problem) {
+      setError(problem);
+      return;
+    }
+
+    setIsSaving(true);
+    setError("");
+    try {
+      if (mode === "create") {
+        await productService.create(buildPayload());
+        router.push("/store/products?created=1");
+      } else {
+        await productService.update(product.product_id, buildPayload());
+        router.push("/store/products?updated=1");
+      }
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Produk gagal disimpan.");
+      setIsSaving(false);
+    }
+  };
+
+  const imageUrl = form.gambar.trim();
+  const showPreview = imageUrl && isHttpsUrl(imageUrl) && !imageFailed;
+
+  return (
+    <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+        {error && <FormAlert variant="error">{error}</FormAlert>}
+
+        <FormField
+          label="Nama produk"
+          icon={Package}
+          name="nama_kamera"
+          value={form.nama_kamera}
+          onChange={handleChange}
+          required
+          maxLength={100}
+          placeholder="Contoh: Sony A7 IV + Kit 28-70mm"
+        />
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <SelectField
+            label="Kategori"
+            name="kategori"
+            value={form.kategori}
+            onChange={handleChange}
+            required
+            placeholder="Pilih kategori"
+            options={categories.map(({ slug, label }) => ({ value: slug, label }))}
+          />
+          <FormField
+            label="Kota"
+            icon={MapPin}
+            name="kota"
+            value={form.kota}
+            onChange={handleChange}
+            required={false}
+            placeholder="Kota tokomu"
+            hint="Otomatis terisi dari kota toko."
+          />
+        </div>
+
+        <TextareaField
+          label="Deskripsi"
+          name="deskripsi"
+          value={form.deskripsi}
+          onChange={handleChange}
+          required={false}
+          rows={5}
+          placeholder="Kondisi barang, kelengkapan (baterai, charger, tas), aturan sewa, dll."
+        />
+
+        <OfferSection
+          title="Disewakan"
+          description="Penyewa membayar per hari."
+          enabled={rentEnabled}
+          onToggle={setRentEnabled}
+          priceLabel="Harga sewa per hari (Rp)"
+          priceName="harga_sewa"
+          price={form.harga_sewa}
+          stockName="stok_sewa"
+          stock={form.stok_sewa}
+          onChange={handleChange}
+        />
+
+        <OfferSection
+          title="Dijual"
+          description="Pembeli membayar sekali, barang jadi miliknya."
+          enabled={sellEnabled}
+          onToggle={setSellEnabled}
+          priceLabel="Harga jual (Rp)"
+          priceName="harga_jual"
+          price={form.harga_jual}
+          stockName="stok_jual"
+          stock={form.stok_jual}
+          onChange={handleChange}
+        />
+      </div>
+
+      <div className="space-y-5">
+        <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
+          <FormField
+            label="URL gambar"
+            icon={ImageIcon}
+            name="gambar"
+            type="url"
+            value={form.gambar}
+            onChange={handleChange}
+            required={false}
+            placeholder="https://..."
+            hint="Sementara pakai link gambar. Upload foto langsung menyusul."
+          />
+          <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-gray-400">
+            {showPreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={imageUrl}
+                alt="Pratinjau gambar produk"
+                className="h-full w-full object-cover"
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <span className="flex flex-col items-center gap-2 text-sm">
+                <Camera className="h-10 w-10" />
+                {imageFailed ? "Gambar tidak bisa dimuat" : "Pratinjau gambar"}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-gray-200 bg-white p-5">
+          <p className="mb-4 text-sm text-gray-600">
+            {mode === "create"
+              ? "Produk baru akan dicek admin dulu sebelum tampil di katalog."
+              : "Perubahan langsung tersimpan untuk produk ini."}
+          </p>
+          <SubmitButton loading={isSaving} loadingText="Menyimpan...">
+            {mode === "create" ? "Tambah Produk" : "Simpan Perubahan"}
+          </SubmitButton>
+        </div>
+      </div>
+    </form>
+  );
+}

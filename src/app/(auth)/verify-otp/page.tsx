@@ -5,13 +5,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { CircleCheck, LoaderCircle, Mail, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  AuthAlert,
-  AuthField,
   AuthLayout,
   AuthLoading,
-  SubmitButton,
   TextLink,
 } from "@/components/auth/AuthUI";
+import {
+  FormAlert,
+  FormField,
+  SubmitButton,
+} from "@/components/ui/form-field";
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -154,12 +156,12 @@ function VerifyOtpForm() {
         </>
       }
     >
-      {error && <AuthAlert variant="error">{error}</AuthAlert>}
-      {success && <AuthAlert variant="success">{success}</AuthAlert>}
+      {error && <FormAlert variant="error">{error}</FormAlert>}
+      {success && <FormAlert variant="success">{success}</FormAlert>}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {!emailFromParams && (
-          <AuthField
+          <FormField
             label="Email"
             icon={Mail}
             type="email"

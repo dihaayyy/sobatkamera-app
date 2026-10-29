@@ -41,6 +41,7 @@ export function mapNotification(item: ApiNotification): NotificationItem {
 export function mapConversation(item: ApiConversation): ChatThread {
   return {
     id: item.conversation_id,
+    sellerId: item.seller_id,
     storeName: item.other_user.name,
     productName: item.product?.nama_kamera,
     lastMessage: item.last_message?.content ?? "Belum ada pesan",

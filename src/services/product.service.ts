@@ -1,10 +1,15 @@
 import { apiFetch } from "@/lib/api";
 import { getCategory } from "@/lib/categories";
-import type {
-  ApiProduct,
-  ProductCardData,
-  ProductListResponse,
+import {
+  sellerName,
+  type ApiProduct,
+  type MyProductListResponse,
+  type ProductCardData,
+  type ProductInput,
+  type ProductListResponse,
 } from "@/types/product";
+
+export type MyProductStatus = "pending_verification" | "published";
 
 export type ProductQuery = {
   page?: number;
@@ -40,6 +45,38 @@ export const productService = {
       cache,
     });
   },
+
+  // --- Khusus penjual (wajib login) ---
+
+  mine(
+    query: { page?: number; limit?: number; status?: MyProductStatus },
+    token: string | null
+  ) {
+    return apiFetch<MyProductListResponse>("/products/user/my-products", {
+      query,
+      token,
+      cache: "no-store",
+    });
+  },
+
+  create(data: ProductInput, token?: string | null) {
+    return apiFetch<ApiProduct>("/products", { method: "POST", body: data, token });
+  },
+
+  update(id: string, data: Partial<ProductInput>, token?: string | null) {
+    return apiFetch<ApiProduct>(`/products/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: data,
+      token,
+    });
+  },
+
+  remove(id: string, token?: string | null) {
+    return apiFetch<null>(`/products/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      token,
+    });
+  },
 };
 
 export const toNumber = (value: string | null) =>
@@ -58,7 +95,7 @@ export function toCardData(product: ApiProduct): ProductCardData {
     name: product.nama_kamera,
     category: getCategory(product.kategori)?.label ?? "Lainnya",
     image: product.gambar ?? undefined,
-    owner: product.owner.name,
+    owner: sellerName(product.owner),
     city: product.kota ?? undefined,
     rating: averageRating(product),
     reviewCount: product.reviews.length,

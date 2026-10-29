@@ -47,7 +47,7 @@ const tracks = [
         description: "Proses pesanan yang masuk dan dapatkan penghasilan dari peralatanmu.",
       },
     ],
-    cta: { href: "/register", label: "Mulai Jualan" },
+    cta: { href: "/store/activate", label: "Mulai Jualan" },
     dark: true,
   },
 ];

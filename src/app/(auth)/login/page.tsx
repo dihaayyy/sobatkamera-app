@@ -7,14 +7,16 @@ import { Mail } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { safeRedirectPath } from "@/lib/redirect";
 import {
-  AuthAlert,
-  AuthField,
   AuthLayout,
   AuthLoading,
-  PasswordField,
-  SubmitButton,
   TextLink,
 } from "@/components/auth/AuthUI";
+import {
+  FormAlert,
+  FormField,
+  PasswordField,
+  SubmitButton,
+} from "@/components/ui/form-field";
 
 function LoginForm() {
   const router = useRouter();
@@ -77,15 +79,15 @@ function LoginForm() {
       }
     >
       {isVerified && (
-        <AuthAlert variant="success">
+        <FormAlert variant="success">
           Email berhasil diverifikasi! Silakan masuk dengan akunmu.
-        </AuthAlert>
+        </FormAlert>
       )}
 
-      {error && <AuthAlert variant="error">{error}</AuthAlert>}
+      {error && <FormAlert variant="error">{error}</FormAlert>}
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <AuthField
+        <FormField
           label="Email"
           icon={Mail}
           name="email"

@@ -13,6 +13,14 @@ import {
 } from "react";
 
 // Badge angka merah di pojok ikon. Disembunyikan kalau 0, maksimal "99+".
+// Titik merah kecil di pojok ikon (navbar penjual)
+export function DotBadge({ show }: { show: boolean }) {
+  if (!show) return null;
+  return (
+    <span className="pointer-events-none absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />
+  );
+}
+
 export function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
@@ -26,6 +34,8 @@ type NavDropdownProps = {
   label: string; // untuk screen reader
   trigger: ReactNode;
   badge?: number;
+  // "count" = angka merah (maks 99+)
+  badgeVariant?: "count" | "dot";
   children: ReactNode;
   triggerClassName?: string;
   panelClassName?: string;
@@ -39,6 +49,7 @@ export default function NavDropdown({
   label,
   trigger,
   badge = 0,
+  badgeVariant = "count",
   children,
   triggerClassName = "relative flex h-10 w-10 items-center justify-center rounded-lg text-gray-900 transition-colors hover:bg-gray-100",
   panelClassName = "md:w-[380px]",
@@ -112,7 +123,7 @@ export default function NavDropdown({
         className={triggerClassName}
       >
         {trigger}
-        <CountBadge count={badge} />
+        {badgeVariant === "dot" ? <DotBadge show={badge > 0} /> : <CountBadge count={badge} />}
       </button>
 
       <div

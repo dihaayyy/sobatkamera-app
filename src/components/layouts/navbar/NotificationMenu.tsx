@@ -83,12 +83,14 @@ export default function NotificationMenu({
   unreadCount,
   onRead,
   onReadAll,
+  badgeVariant = "count",
 }: {
   notifications: NotificationItem[];
   // Total dari backend; daftar notifikasi hanya berisi 10 terbaru
   unreadCount: number;
   onRead: (id: string) => void;
   onReadAll: () => void;
+  badgeVariant?: "count" | "dot";
 }) {
   const [filter, setFilter] = useState<Filter>("semua");
   const unread = unreadCount;
@@ -105,6 +107,7 @@ export default function NotificationMenu({
       label={`Notifikasi${unread ? `, ${unread} belum dibaca` : ""}`}
       trigger={<Bell className="h-6 w-6" />}
       badge={unread}
+      badgeVariant={badgeVariant}
     >
       <MenuHeader title="Notifikasi" href="/notifications" />
       {unread > 0 && (

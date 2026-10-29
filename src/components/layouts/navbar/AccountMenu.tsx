@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import NavDropdown from "./NavDropdown";
 import type { User } from "@/services/auth.service";
+import type { ApiStore } from "@/types/store";
 
 type AccountLink = {
   href: string;
@@ -23,18 +24,26 @@ type AccountLink = {
   adminOnly?: boolean;
 };
 
-// Dipakai juga oleh menu mobile di Header
-export const accountLinks: AccountLink[] = [
-  { href: "/settings/profile", label: "Profil Saya", icon: UserRound },
-  { href: "/orders", label: "Pesanan Saya", icon: Receipt },
-  { href: "/store", label: "Toko Saya", icon: Store },
-  { href: "/wishlist", label: "Wishlist", icon: Heart },
-  { href: "/settings", label: "Pengaturan", icon: Settings },
-  { href: "/admin", label: "Admin Panel", icon: Shield, adminOnly: true },
-];
+// Toko belum aktif → ajak membuka toko. Selama data toko belum dimuat (undefined),
+// tetap "Toko Saya": halaman /store sendiri mengarahkan ke /store/activate bila perlu.
+const storeLink = (store: ApiStore | null | undefined): AccountLink =>
+  store === null
+    ? { href: "/store/activate", label: "Buka Toko", icon: Store }
+    : { href: "/store", label: "Toko Saya", icon: Store };
 
-export const visibleAccountLinks = (user: User | null) =>
-  accountLinks.filter((link) => !link.adminOnly || user?.role === "ADMIN");
+// Dipakai juga oleh menu mobile di Header
+export const visibleAccountLinks = (
+  user: User | null,
+  store: ApiStore | null | undefined
+): AccountLink[] =>
+  [
+    { href: "/settings/profile", label: "Profil Saya", icon: UserRound },
+    { href: "/orders", label: "Pesanan Saya", icon: Receipt },
+    storeLink(store),
+    { href: "/wishlist", label: "Wishlist", icon: Heart },
+    { href: "/settings", label: "Pengaturan", icon: Settings },
+    { href: "/admin", label: "Admin Panel", icon: Shield, adminOnly: true },
+  ].filter((link) => !link.adminOnly || user?.role === "ADMIN");
 
 export function Avatar({ user, size = 40 }: { user: User | null; size?: number }) {
   const name = user?.name || "User";
@@ -60,24 +69,37 @@ export function Avatar({ user, size = 40 }: { user: User | null; size?: number }
 
 export default function AccountMenu({
   user,
+  store,
   onLogout,
+  compact = false,
 }: {
   user: User | null;
+  store: ApiStore | null | undefined;
   onLogout: () => void;
+  // true = tombol hanya avatar (navbar penjual)
+  compact?: boolean;
 }) {
   const name = user?.name || "User";
 
   return (
     <NavDropdown
       label={`Menu akun ${name}`}
-      triggerClassName="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-gray-900 transition-colors hover:bg-gray-100"
+      triggerClassName={
+        compact
+          ? "flex rounded-full ring-offset-2 transition hover:ring-2 hover:ring-gray-300"
+          : "flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-gray-900 transition-colors hover:bg-gray-100"
+      }
       panelClassName="md:w-64"
       trigger={
-        <>
-          <Avatar user={user} />
-          <span className="max-w-[140px] truncate font-semibold">{name}</span>
-          <ChevronDown className="h-4 w-4" />
-        </>
+        compact ? (
+          <Avatar user={user} size={44} />
+        ) : (
+          <>
+            <Avatar user={user} />
+            <span className="max-w-[140px] truncate font-semibold">{name}</span>
+            <ChevronDown className="h-4 w-4" />
+          </>
+        )
       }
     >
       <div className="flex items-center gap-3 border-b border-gray-200 px-4 py-3">
@@ -98,7 +120,7 @@ export default function AccountMenu({
       </div>
 
       <nav className="py-1">
-        {visibleAccountLinks(user).map(({ href, label, icon: Icon }) => (
+        {visibleAccountLinks(user, store).map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}

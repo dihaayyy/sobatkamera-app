@@ -52,6 +52,7 @@ export default function Header() {
     pendingReviews,
     cart,
     wishlist,
+    store,
     markNotificationRead,
     markAllNotificationsRead,
     removeCartItem,
@@ -188,7 +189,7 @@ export default function Header() {
               <>
                 {userMenus}
                 <div className="ml-2">
-                  <AccountMenu user={user} onLogout={handleLogout} />
+                  <AccountMenu user={user} store={store} onLogout={handleLogout} />
                 </div>
               </>
             ) : (
@@ -253,7 +254,7 @@ export default function Header() {
                     </div>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-                    {visibleAccountLinks(user).map(({ href, label, icon: Icon }) => (
+                    {visibleAccountLinks(user, store).map(({ href, label, icon: Icon }) => (
                       <Link
                         key={href}
                         href={href}

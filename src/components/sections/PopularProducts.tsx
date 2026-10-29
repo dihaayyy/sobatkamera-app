@@ -112,7 +112,7 @@ export default async function PopularProducts() {
             </p>
             {!apiUnavailable && (
               <Link
-                href="/register"
+                href="/store/activate"
                 className="mt-6 inline-block rounded-lg bg-black px-5 py-2.5 font-medium text-white hover:bg-gray-800"
               >
                 Mulai Sewakan
