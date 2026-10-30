@@ -214,10 +214,14 @@ export default function ProductActions({
           },
           token
         );
+        // Sama dengan tagihan backend: biaya sewa + deposit
+        const deposit = Number(rental.deposit_amount ?? 0);
         setSuccess(
           `Pesanan sewa dibuat dengan total ${formatRupiah(
-            Number(rental.total_harga)
-          )}. ${paymentNote(rental.payment_deadline)}`
+            Number(rental.total_harga) + deposit
+          )} (sudah termasuk deposit ${formatRupiah(deposit)}). ${paymentNote(
+            rental.payment_deadline
+          )}`
         );
       } else {
         const sale = await transactionService.createSale(
@@ -250,25 +254,39 @@ export default function ProductActions({
   return (
     <div className="rounded-2xl border border-gray-200 p-5">
       {canRent && canBuy && (
-        <div className="mb-5 grid grid-cols-2 rounded-lg bg-gray-100 p-1">
-          {(["sewa", "beli"] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => {
-                setMode(option);
-                setError(null);
-                setSuccess(null);
-              }}
-              className={`rounded-md py-2 text-sm font-medium transition-colors ${
-                mode === option
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-600 hover:text-gray-900"
-              }`}
-            >
-              {option === "sewa" ? "Sewa" : "Beli"}
-            </button>
-          ))}
+        <div className="mb-5">
+          <p className="mb-2 text-sm font-medium text-gray-900">Mau sewa atau beli?</p>
+          <div className="grid grid-cols-2 gap-2">
+            {(["sewa", "beli"] as const).map((option) => {
+              const active = mode === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setMode(option);
+                    setError(null);
+                    setSuccess(null);
+                  }}
+                  className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                    active
+                      ? "border-black bg-black text-white"
+                      : "border-gray-300 bg-white text-gray-900 hover:border-gray-900"
+                  }`}
+                >
+                  <span className="block text-sm font-semibold">
+                    {option === "sewa" ? "Sewa" : "Beli"}
+                  </span>
+                  <span className={`block text-xs ${active ? "text-gray-300" : "text-gray-500"}`}>
+                    {option === "sewa"
+                      ? `${formatRupiah(rentPricePerDay ?? 0)}/hari`
+                      : formatRupiah(sellPrice ?? 0)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -330,8 +348,8 @@ export default function ProductActions({
                   <dd>{formatRupiah(rentalTotal * DEPOSIT_RATE)}</dd>
                 </div>
                 <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold text-gray-900">
-                  <dt>Total sewa</dt>
-                  <dd>{formatRupiah(rentalTotal)}</dd>
+                  <dt>Total Keseluruhan</dt>
+                  <dd>{formatRupiah(rentalTotal + rentalTotal * DEPOSIT_RATE)}</dd>
                 </div>
               </dl>
             </>
