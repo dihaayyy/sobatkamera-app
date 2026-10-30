@@ -27,21 +27,27 @@ import {
 import { ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
+import {
+  DEPOSIT_LABEL,
+  ORDER_STATUS_BADGE,
+  amountDue,
+  fromPurchase,
+  fromRental,
+  nextStepText,
+  orderHref,
+  paymentInfo,
+  paymentMethodLabel,
+  whatsappHref,
+  type Order,
+} from "@/lib/orders";
 import { getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
 import { orderService } from "@/services/order.service";
-import {
-  PAYMENT_METHODS,
-  type FulfillmentStatus,
-  type TransactionStatus,
-} from "@/services/transaction.service";
-import type { ApiMyPurchase, ApiMyRental, ApiOrderProduct } from "@/types/order";
+import type { TransactionStatus } from "@/services/transaction.service";
 import type { PaginationMeta } from "@/types/product";
-import type { DepositStatus } from "@/types/seller";
 
 export const metadata: Metadata = { title: "Pesanan Saya - SobatKamera" };
 
 const PAGE_SIZE = 10;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const STATUS_FILTERS: { value?: TransactionStatus; label: string }[] = [
   { value: undefined, label: "Semua" },
@@ -50,136 +56,6 @@ const STATUS_FILTERS: { value?: TransactionStatus; label: string }[] = [
   { value: "completed", label: "Selesai" },
   { value: "cancelled", label: "Dibatalkan" },
 ];
-
-const STATUS_BADGE: Record<
-  TransactionStatus,
-  { label: string; tone: "amber" | "blue" | "green" | "red" }
-> = {
-  pending: { label: "Menunggu konfirmasi", tone: "amber" },
-  confirmed: { label: "Diproses", tone: "blue" },
-  completed: { label: "Selesai", tone: "green" },
-  cancelled: { label: "Dibatalkan", tone: "red" },
-};
-
-// Deposit dari sudut pandang penyewa
-const DEPOSIT_LABEL: Record<DepositStatus, string> = {
-  pending: "dibayar bersama biaya sewa",
-  paid: "ditahan toko, dikembalikan setelah barang kembali",
-  refunded: "sudah dikembalikan",
-};
-
-type Order = {
-  type: "sewa" | "beli";
-  id: string;
-  product: ApiOrderProduct;
-  status: TransactionStatus;
-  fulfillment: FulfillmentStatus;
-  paymentMethod: string | null;
-  paymentDeadline: string | null;
-  paidAt: string | null;
-  createdAt: string;
-  price: number; // biaya sewa / harga beli
-  // sewa
-  period?: { start: string; end: string; days: number };
-  deposit?: { amount: number; status: DepositStatus };
-  // beli
-  shippingAddress?: string | null;
-};
-
-const fromRental = (rental: ApiMyRental): Order => ({
-  type: "sewa",
-  id: rental.rental_transaction_id,
-  product: rental.product,
-  status: rental.status,
-  fulfillment: rental.fulfillment_status,
-  paymentMethod: rental.payment_method,
-  paymentDeadline: rental.payment_deadline,
-  paidAt: rental.paid_at,
-  createdAt: rental.created_at,
-  price: Number(rental.total_harga),
-  period: {
-    start: rental.tanggal_mulai,
-    end: rental.tanggal_selesai,
-    days: Math.round(
-      (new Date(rental.tanggal_selesai).getTime() - new Date(rental.tanggal_mulai).getTime()) /
-        DAY_MS
-    ),
-  },
-  deposit: rental.deposit_amount
-    ? { amount: Number(rental.deposit_amount), status: rental.deposit_status }
-    : undefined,
-});
-
-const fromPurchase = (sale: ApiMyPurchase): Order => ({
-  type: "beli",
-  id: sale.sale_transaction_id,
-  product: sale.product,
-  status: sale.status,
-  fulfillment: sale.fulfillment_status,
-  paymentMethod: sale.payment_method,
-  paymentDeadline: sale.payment_deadline,
-  paidAt: sale.paid_at,
-  createdAt: sale.created_at,
-  price: Number(sale.total_harga),
-  shippingAddress: sale.shipping_address,
-});
-
-// Yang ditagih: biaya sewa + deposit, atau harga beli
-const amountDue = (order: Order) => order.price + (order.deposit?.amount ?? 0);
-
-const paymentMethodLabel = (value: string | null) =>
-  PAYMENT_METHODS.find((method) => method.value === value)?.label;
-
-// Status pembayaran; `warning` = pembeli masih perlu bertindak
-function paymentInfo(order: Order, now: number): { text: string; warning?: boolean } {
-  const deadlinePassed =
-    order.paymentDeadline !== null && new Date(order.paymentDeadline).getTime() < now;
-
-  if (order.status === "cancelled") {
-    return {
-      text:
-        !order.paidAt && deadlinePassed
-          ? "Dibatalkan otomatis karena melewati batas pembayaran"
-          : "Pesanan dibatalkan",
-    };
-  }
-  if (order.paidAt) return { text: `Sudah dibayar · ${formatDateTime(order.paidAt)}` };
-  if (!order.paymentDeadline) return { text: "Bayar di tempat saat serah terima barang" };
-  return {
-    text: `Bayar sebelum ${formatDateTime(order.paymentDeadline)}. Hubungi toko untuk instruksi pembayaran.`,
-    warning: true,
-  };
-}
-
-// Kalimat "apa yang terjadi sekarang" untuk pesanan yang masih berjalan
-function nextStepText(order: Order) {
-  const store = order.product.owner.store;
-  if (order.status === "pending") return "Menunggu toko mengonfirmasi pesananmu.";
-  if (order.status !== "confirmed") return null;
-
-  switch (order.fulfillment) {
-    case "diproses":
-      return "Toko sedang menyiapkan barangmu.";
-    case "siap_diambil":
-      return store?.alamat
-        ? `Barang siap diambil di ${store.alamat}, ${store.kota}.`
-        : "Barang siap diambil di toko. Hubungi toko untuk alamat lengkapnya.";
-    case "diantar":
-      return "Barang sedang dalam perjalanan ke alamatmu.";
-    case "sampai":
-      return order.type === "sewa" && order.period
-        ? `Barang sudah kamu terima. Kembalikan paling lambat ${formatDate(order.period.end)}.`
-        : "Barang sudah kamu terima.";
-  }
-}
-
-// Link WhatsApp ke toko dengan pesan awal yang menyebut kode pesanan
-function whatsappHref(order: Order) {
-  const store = order.product.owner.store;
-  if (!store?.no_whatsapp) return null;
-  const text = `Halo ${store.nama_toko}, saya ingin menanyakan pesanan ${orderCode(order.id)} (${order.product.nama_kamera}).`;
-  return `https://wa.me/${store.no_whatsapp}?text=${encodeURIComponent(text)}`;
-}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -282,7 +158,7 @@ export default async function MyOrdersPage({
             <>
               <ul className="space-y-4">
                 {orders.map((order) => {
-                  const badge = STATUS_BADGE[order.status];
+                  const badge = ORDER_STATUS_BADGE[order.status];
                   const store = order.product.owner.store;
                   const payment = paymentInfo(order, now);
                   const nextStep = nextStepText(order);
@@ -293,9 +169,12 @@ export default async function MyOrdersPage({
                     <li key={order.id} className="rounded-2xl border border-gray-200 bg-white p-5">
                       {/* Kepala: kode, tanggal, status */}
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
-                        <p className="text-xs font-medium text-gray-500">
+                        <Link
+                          href={orderHref(order)}
+                          className="text-xs font-medium text-gray-500 hover:text-gray-900 hover:underline"
+                        >
                           {orderCode(order.id)} · {formatDateTime(order.createdAt)}
-                        </p>
+                        </Link>
                         <StatusBadge label={badge.label} tone={badge.tone} />
                       </div>
 
@@ -424,6 +303,12 @@ export default async function MyOrdersPage({
                             Hubungi toko
                           </a>
                         )}
+                        <Link
+                          href={orderHref(order)}
+                          className="inline-flex h-9 items-center rounded-lg border border-gray-900 px-3 text-sm font-medium text-gray-900 hover:bg-gray-100"
+                        >
+                          Detail
+                        </Link>
                         <Link
                           href={`/product/${order.product.product_id}`}
                           className="inline-flex h-9 items-center rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-900 hover:border-gray-900"

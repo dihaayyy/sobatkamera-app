@@ -50,3 +50,32 @@ export type ApiMyPurchase = MyOrderBase & {
 
 export type MyRentalList = { rentals: ApiMyRental[]; meta: PaginationMeta };
 export type MyPurchaseList = { sales: ApiMyPurchase[]; meta: PaginationMeta };
+
+export type ApiOrderComplaint = {
+  complaint_id: string;
+  issue: string;
+  description: string | null;
+  status: "menunggu" | "diproses" | "selesai";
+  response: string | null; // tanggapan penjual/admin
+  created_at: string;
+  updated_at: string;
+};
+
+export type ApiOrderReview = {
+  review_id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+};
+
+// GET /me/orders/:type/:id
+type OrderDetailExtras = {
+  review: ApiOrderReview | null;
+  complaints: ApiOrderComplaint[];
+  can_review: boolean;
+  can_complain: boolean;
+};
+
+export type ApiMyOrderDetail =
+  | (ApiMyRental & OrderDetailExtras & { type: "sewa" })
+  | (ApiMyPurchase & OrderDetailExtras & { type: "beli" });

@@ -52,10 +52,9 @@ export function mapConversation(item: ApiConversation): ChatThread {
 }
 
 export function mapComplaint(item: ApiComplaint): Complaint {
-  const transactionId =
-    item.rentalTransaction?.rental_transaction_id ??
-    item.saleTransaction?.sale_transaction_id ??
-    item.complaint_id;
+  const rentalId = item.rentalTransaction?.rental_transaction_id;
+  const saleId = item.saleTransaction?.sale_transaction_id;
+  const transactionId = rentalId ?? saleId ?? item.complaint_id;
 
   return {
     id: item.complaint_id,
@@ -65,7 +64,11 @@ export function mapComplaint(item: ApiComplaint): Complaint {
     status: item.status,
     updatedAt: item.updated_at,
     unread: item.has_unread_update,
-    href: `/complaints/${item.complaint_id}`,
+    href: rentalId
+      ? `/orders/sewa/${rentalId}#komplain`
+      : saleId
+        ? `/orders/beli/${saleId}#komplain`
+        : "/orders",
   };
 }
 
@@ -76,7 +79,7 @@ export function mapPendingReview(item: ApiPendingReview): PendingReview {
     storeName: item.product.owner.name,
     // Backend mengirim tanggal transaksi dibuat, bukan tanggal selesai
     completedAt: item.transaction_date,
-    href: `/reviews?product=${item.product.product_id}`,
+    href: `/orders/${item.transaction_type}/${item.transaction_id}#ulasan`,
   };
 }
 

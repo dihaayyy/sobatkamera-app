@@ -24,17 +24,15 @@ type AccountLink = {
   adminOnly?: boolean;
 };
 
-// Toko belum aktif → ajak membuka toko. Selama data toko belum dimuat (undefined),
-// tetap "Toko Saya": halaman /store sendiri mengarahkan ke /store/activate bila perlu.
 const storeLink = (store: ApiStore | null | undefined): AccountLink =>
   store === null
     ? { href: "/store/activate", label: "Buka Toko", icon: Store }
-    : { href: "/store", label: "Toko Saya", icon: Store };
+    : { href: "/store", label: "Dashboard Toko", icon: Store };
 
 // Dipakai juga oleh menu mobile di Header
 export const visibleAccountLinks = (
   user: User | null,
-  store: ApiStore | null | undefined
+  store: ApiStore | null | undefined,
 ): AccountLink[] =>
   [
     { href: "/settings/profile", label: "Profil Saya", icon: UserRound },
@@ -45,7 +43,13 @@ export const visibleAccountLinks = (
     { href: "/admin", label: "Admin Panel", icon: Shield, adminOnly: true },
   ].filter((link) => !link.adminOnly || user?.role === "ADMIN");
 
-export function Avatar({ user, size = 40 }: { user: User | null; size?: number }) {
+export function Avatar({
+  user,
+  size = 40,
+}: {
+  user: User | null;
+  size?: number;
+}) {
   const name = user?.name || "User";
   return (
     <span
@@ -114,7 +118,9 @@ export default function AccountMenu({
             )}
           </span>
           {user?.email && (
-            <span className="block truncate text-xs text-gray-500">{user.email}</span>
+            <span className="block truncate text-xs text-gray-500">
+              {user.email}
+            </span>
           )}
         </span>
       </div>
@@ -136,7 +142,7 @@ export default function AccountMenu({
         <button
           type="button"
           onClick={onLogout}
-          className="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+          className="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-600 hover:text-white"
         >
           <LogOut className="h-4 w-4" />
           Keluar

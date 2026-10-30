@@ -22,8 +22,8 @@ const COMPLAINT_STATUS: Record<ComplaintStatus, { label: string; className: stri
 
 const TAB_LINKS: Record<Tab, { title: string; href: string }> = {
   chat: { title: "Chat dengan Penjual", href: "/chat" },
-  komplain: { title: "Komplain Pesanan", href: "/complaints" },
-  ulasan: { title: "Ulasan", href: "/reviews" },
+  komplain: { title: "Komplain Pesanan", href: "/orders" },
+  ulasan: { title: "Ulasan", href: "/orders?status=completed" },
 };
 
 function Initial({ name }: { name: string }) {
