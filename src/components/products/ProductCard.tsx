@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavbarData } from "@/contexts/NavbarDataContext";
 import { ApiError } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
+import { formatDistance } from "@/lib/buyer-location";
 import { loginHrefForCurrentPage } from "@/lib/redirect";
 import type { ProductCardData } from "@/types/product";
 
@@ -33,7 +34,9 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
   const [isAdding, setIsAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const detailHref = `/product/${product.id}`;
-  const canRent = product.rentPricePerDay !== undefined;
+  const hasRentPrice = product.rentPricePerDay !== undefined;
+  // Toko terlalu jauh dari pembeli: harga sewa tetap tampil, tapi tidak bisa disewa
+  const canRent = hasRentPrice && !product.outOfRentalRange;
   const canBuy = product.sellPrice !== undefined;
 
   useEffect(() => {
@@ -127,16 +130,26 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
             </>
           )}
         </div>
+        {product.distanceKm !== undefined && (
+          <p className="mt-1 text-xs text-gray-500">
+            ± {formatDistance(product.distanceKm)} dari lokasimu
+          </p>
+        )}
 
         <div className="mt-auto pt-4">
           <div className="space-y-0.5">
             <p className="text-gray-900">
-              {canRent ? (
+              {hasRentPrice ? (
                 <>
-                  <span className="text-lg font-bold">
+                  <span className={`text-lg font-bold ${canRent ? "" : "text-gray-400"}`}>
                     {formatRupiah(product.rentPricePerDay!)}
                   </span>
                   <span className="text-sm text-gray-600"> /hari</span>
+                  {!canRent && (
+                    <span className="ml-1.5 text-xs font-medium text-amber-700">
+                      Di luar jangkauan sewa
+                    </span>
+                  )}
                 </>
               ) : (
                 <span className="text-sm text-gray-400">Tidak disewakan</span>

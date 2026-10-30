@@ -41,7 +41,7 @@ export default async function EditProductPage({
           />
         }
       />
-      <ProductForm mode="edit" defaultKota={store.kota} product={product} />
+      <ProductForm mode="edit" product={product} />
     </>
   );
 }

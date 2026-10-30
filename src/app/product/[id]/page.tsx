@@ -6,8 +6,9 @@ import { notFound } from "next/navigation";
 import { Camera, ChevronRight, MapPin, Package, Star, Store } from "lucide-react";
 import Header from "@/components/layouts/Header";
 import Footer from "@/components/layouts/Footer";
-import ProductActions from "@/components/products/ProductActions";
+import ProductActions, { type RentalRange } from "@/components/products/ProductActions";
 import { ApiError } from "@/lib/api";
+import { BUYER_LOCATION_COOKIE, parseBuyerLocation } from "@/lib/buyer-location";
 import { categoryHref, getCategory } from "@/lib/categories";
 import { formatDate, formatRupiah } from "@/lib/format";
 import {
@@ -15,18 +16,19 @@ import {
   productService,
   toNumber,
 } from "@/services/product.service";
-import { sellerName, type ApiProduct } from "@/types/product";
+import { sellerName, storeLocationLabel, type ApiProduct } from "@/types/product";
 
 type PageProps = {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ mode?: string }>;
 };
 
-// Token ikut dikirim supaya pemilik/admin tetap bisa melihat produk yang belum terbit
 async function loadProduct(id: string): Promise<ApiProduct> {
-  const token = (await cookies()).get("auth_token")?.value ?? null;
+  const cookieStore = await cookies();
+  const token = cookieStore.get("auth_token")?.value ?? null;
+  const buyer = parseBuyerLocation(cookieStore.get(BUYER_LOCATION_COOKIE)?.value);
   try {
-    return await productService.getById(id, { token, cache: "no-store" });
+    return await productService.getById(id, { token, buyer, cache: "no-store" });
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
@@ -54,6 +56,17 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
     product.stok_sewa > 0 ? toNumber(product.harga_sewa_per_hari) : undefined;
   const sellPrice =
     product.stok_jual > 0 ? toNumber(product.harga_jual) : undefined;
+
+  const store = product.owner.store;
+  const locationLabel = storeLocationLabel(store);
+  const rentalRange: RentalRange | undefined =
+    store && store.latitude !== null
+      ? {
+          radiusKm: store.radius_sewa_km,
+          distanceKm: product.jarak_km ?? undefined,
+          inRange: product.dalam_jangkauan_sewa,
+        }
+      : undefined;
 
   return (
     <>
@@ -131,10 +144,10 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
                   <Store className="h-4 w-4" />
                   {sellerName(product.owner)}
                 </span>
-                {product.kota && (
+                {locationLabel && (
                   <span className="flex items-center gap-1.5">
                     <MapPin className="h-4 w-4" />
-                    {product.kota}
+                    {locationLabel}
                   </span>
                 )}
               </div>
@@ -176,6 +189,7 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
                   rentPricePerDay={rentPrice}
                   sellPrice={sellPrice}
                   initialMode={mode === "beli" ? "beli" : "sewa"}
+                  rentalRange={rentPrice !== undefined ? rentalRange : undefined}
                 />
               </div>
             </div>

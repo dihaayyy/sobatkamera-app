@@ -78,7 +78,6 @@ export type ApiPendingReview = {
 };
 
 type ApiShopProduct = ApiProductSummary & {
-  kota: string | null;
   harga_sewa_per_hari: string | null;
   harga_jual: string | null;
   stok_sewa: number;

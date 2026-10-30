@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { Camera, ImageIcon, MapPin, Package } from "lucide-react";
+import { Camera, ImageIcon, Package } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { categories } from "@/lib/categories";
 import { productService, toNumber } from "@/services/product.service";
@@ -16,8 +16,8 @@ import {
 } from "@/components/ui/form-field";
 
 type ProductFormProps =
-  | { mode: "create"; defaultKota: string; product?: undefined }
-  | { mode: "edit"; defaultKota: string; product: ApiProduct };
+  | { mode: "create"; product?: undefined }
+  | { mode: "edit"; product: ApiProduct };
 
 const MIN_DESCRIPTION = 10;
 
@@ -106,7 +106,7 @@ function OfferSection({
   );
 }
 
-export default function ProductForm({ mode, defaultKota, product }: ProductFormProps) {
+export default function ProductForm({ mode, product }: ProductFormProps) {
   const router = useRouter();
 
   const [form, setForm] = useState({
@@ -114,7 +114,6 @@ export default function ProductForm({ mode, defaultKota, product }: ProductFormP
     kategori: product?.kategori ?? "",
     deskripsi: product?.deskripsi ?? "",
     gambar: product?.gambar ?? "",
-    kota: product?.kota ?? (defaultKota === "-" ? "" : defaultKota),
     harga_sewa: priceText(product?.harga_sewa_per_hari ?? null),
     stok_sewa: product && product.stok_sewa > 0 ? String(product.stok_sewa) : "1",
     harga_jual: priceText(product?.harga_jual ?? null),
@@ -130,6 +129,8 @@ export default function ProductForm({ mode, defaultKota, product }: ProductFormP
   const [imageFailed, setImageFailed] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  // Produk diubah pihak lain (mis. ada pembelian) sejak form ini dibuka
+  const [isStale, setIsStale] = useState(false);
 
   const handleChange = (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -156,7 +157,6 @@ export default function ProductForm({ mode, defaultKota, product }: ProductFormP
     kategori: form.kategori,
     deskripsi: form.deskripsi.trim() || undefined,
     gambar: form.gambar.trim() || undefined,
-    kota: form.kota.trim() || undefined,
     // Backend belum bisa mengosongkan harga, jadi "tidak disewakan/dijual" = stok 0
     stok_sewa: rentEnabled ? Number(form.stok_sewa) : 0,
     stok_jual: sellEnabled ? Number(form.stok_jual) : 0,
@@ -179,12 +179,16 @@ export default function ProductForm({ mode, defaultKota, product }: ProductFormP
         await productService.create(buildPayload());
         router.push("/store/products?created=1");
       } else {
-        await productService.update(product.product_id, buildPayload());
+        await productService.update(product.product_id, buildPayload(), product.updated_at);
         router.push("/store/products?updated=1");
       }
       router.refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Produk gagal disimpan.");
+      if (err instanceof ApiError && err.status === 409) {
+        setIsStale(true);
+      } else {
+        setError(err instanceof ApiError ? err.message : "Produk gagal disimpan.");
+      }
       setIsSaving(false);
     }
   };
@@ -196,6 +200,21 @@ export default function ProductForm({ mode, defaultKota, product }: ProductFormP
     <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
         {error && <FormAlert variant="error">{error}</FormAlert>}
+        {isStale && (
+          <FormAlert variant="error">
+            Produk ini sudah berubah sejak kamu membuka halaman ini, misalnya ada pembeli
+            yang baru saja checkout sehingga stoknya berkurang. Perubahanmu belum disimpan
+            supaya data terbaru tidak tertimpa.{" "}
+            {/* Muat ulang penuh: isi form diambil dari data produk saat halaman dibuka */}
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="font-semibold underline underline-offset-2"
+            >
+              Muat ulang data terbaru
+            </button>
+          </FormAlert>
+        )}
 
         <FormField
           label="Nama produk"
@@ -208,27 +227,16 @@ export default function ProductForm({ mode, defaultKota, product }: ProductFormP
           placeholder="Contoh: Sony A7 IV + Kit 28-70mm"
         />
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField
-            label="Kategori"
-            name="kategori"
-            value={form.kategori}
-            onChange={handleChange}
-            required
-            placeholder="Pilih kategori"
-            options={categories.map(({ slug, label }) => ({ value: slug, label }))}
-          />
-          <FormField
-            label="Kota"
-            icon={MapPin}
-            name="kota"
-            value={form.kota}
-            onChange={handleChange}
-            required={false}
-            placeholder="Kota tokomu"
-            hint="Otomatis terisi dari kota toko."
-          />
-        </div>
+        <SelectField
+          label="Kategori"
+          name="kategori"
+          value={form.kategori}
+          onChange={handleChange}
+          required
+          placeholder="Pilih kategori"
+          options={categories.map(({ slug, label }) => ({ value: slug, label }))}
+          hint="Lokasi produk otomatis mengikuti lokasi tokomu."
+        />
 
         <TextareaField
           label="Deskripsi"

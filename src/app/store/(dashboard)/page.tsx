@@ -17,6 +17,7 @@ import {
 import { PageTitle, PrimaryLink } from "@/components/store/StoreUI";
 import { getMyStoreOnServer, getServerToken } from "@/lib/server-auth";
 import { productService } from "@/services/product.service";
+import { hasCompleteLocation } from "@/types/store";
 import { sellerService } from "@/services/seller.service";
 
 export const metadata: Metadata = { title: "Toko Saya - SobatKamera" };
@@ -149,7 +150,9 @@ export default async function StoreOverviewPage() {
             <h2 className="font-semibold text-gray-900">Profil toko</h2>
             <p className="mt-2 flex items-center gap-2 text-sm text-gray-600">
               <MapPin className="h-4 w-4 text-gray-400" />
-              {store.kota === "-" ? "Kota belum diisi" : store.kota}
+              {hasCompleteLocation(store)
+                ? `${store.kota}, ${store.provinsi} · jangkauan sewa ${store.radius_sewa_km} km`
+                : "Lokasi toko belum lengkap"}
               {store.alamat && ` · ${store.alamat}`}
             </p>
             <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">

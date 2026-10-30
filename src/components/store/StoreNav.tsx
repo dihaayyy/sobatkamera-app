@@ -15,7 +15,7 @@ import { useNavbarData } from "@/contexts/NavbarDataContext";
 import NavDropdown, { CountBadge, MenuEmpty, MenuHeader } from "@/components/layouts/navbar/NavDropdown";
 import NotificationMenu from "@/components/layouts/navbar/NotificationMenu";
 import AccountMenu from "@/components/layouts/navbar/AccountMenu";
-import type { ApiStore } from "@/types/store";
+import { hasCompleteLocation, type ApiStore } from "@/types/store";
 
 type StoreNotice = {
   icon: LucideIcon;
@@ -42,10 +42,10 @@ function storeNotices(store: ApiStore, pendingCount: number): StoreNotice[] {
       href: "/store/products?status=pending_verification",
     });
   }
-  if (store.kota === "-") {
+  if (!hasCompleteLocation(store)) {
     notices.push({
       icon: Info,
-      text: "Kota toko belum diisi. Lengkapi supaya pembeli tahu lokasimu.",
+      text: "Lokasi toko belum lengkap. Tandai di peta supaya pembeli di sekitarmu bisa menyewa.",
       href: "/store/settings",
     });
   }

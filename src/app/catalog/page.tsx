@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MapPin, SearchX } from "lucide-react";
+import { cookies } from "next/headers";
+import { Suspense } from "react";
+import { ChevronLeft, ChevronRight, MapPinOff, SearchX } from "lucide-react";
 import Header from "@/components/layouts/Header";
 import Footer from "@/components/layouts/Footer";
 import ProductCard from "@/components/products/ProductCard";
+import LocationFilter from "@/components/catalog/LocationFilter";
+import NearMeToggle from "@/components/catalog/NearMeToggle";
 import { categories, getCategory } from "@/lib/categories";
 import { ApiError } from "@/lib/api";
+import { BUYER_LOCATION_COOKIE, parseBuyerLocation } from "@/lib/buyer-location";
+import { geoService, type Wilayah } from "@/services/geo.service";
 import {
   productService,
   toCardData,
@@ -23,6 +29,7 @@ type Filters = {
   q?: string;
   category?: string;
   tipe?: "sewa" | "beli";
+  provinsi?: string;
   kota?: string;
   page: number;
 };
@@ -41,6 +48,7 @@ function parseFilters(params: SearchParams): Filters {
     // Kategori yang tidak dikenal diabaikan, supaya backend tidak menolak request
     category: getCategory(category) ? category : undefined,
     tipe: tipe === "sewa" || tipe === "beli" ? tipe : undefined,
+    provinsi: single(params.provinsi),
     kota: single(params.kota),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
@@ -53,6 +61,7 @@ function catalogHref(current: Filters, changes: Partial<Filters>) {
   if (next.q) params.set("q", next.q);
   if (next.category) params.set("category", next.category);
   if (next.tipe) params.set("tipe", next.tipe);
+  if (next.provinsi) params.set("provinsi", next.provinsi);
   if (next.kota) params.set("kota", next.kota);
   if (next.page > 1) params.set("page", String(next.page));
   const query = params.toString();
@@ -73,26 +82,42 @@ export default async function CatalogPage({
   searchParams: Promise<SearchParams>;
 }) {
   const filters = parseFilters(await searchParams);
+  const buyer = parseBuyerLocation((await cookies()).get(BUYER_LOCATION_COOKIE)?.value);
+  // Lokasi pembeli diketahui + "Bisa Disewa": hanya toko yang jangkauannya sampai ke pembeli
+  const onlyReachable = buyer !== null && filters.tipe === "sewa";
 
   const query: ProductQuery = {
     page: filters.page,
     limit: PAGE_SIZE,
     search: filters.q,
     kategori: filters.category,
+    provinsi: filters.provinsi,
     kota: filters.kota,
     // Produk yang bisa disewa/dibeli = punya harga sewa/jual
     min_price_sewa: filters.tipe === "sewa" ? 1 : undefined,
     min_price_jual: filters.tipe === "beli" ? 1 : undefined,
+    lat: buyer?.lat,
+    lng: buyer?.lng,
+    dalam_jangkauan: onlyReachable ? "true" : undefined,
   };
 
   let result: ProductListResponse | null = null;
   let errorMessage: string | null = null;
-  try {
-    result = await productService.list(query, { token: null, cache: "no-store" });
-  } catch (error) {
+  let wilayah: Wilayah = [];
+  const [productsResult, wilayahResult] = await Promise.allSettled([
+    productService.list(query, { token: null, cache: "no-store" }),
+    geoService.wilayah(),
+  ]);
+  if (productsResult.status === "fulfilled") {
+    result = productsResult.value;
+  } else {
     errorMessage =
-      error instanceof ApiError ? error.message : "Gagal memuat produk";
+      productsResult.reason instanceof ApiError
+        ? productsResult.reason.message
+        : "Gagal memuat produk";
   }
+  // Tanpa daftar wilayah, katalog tetap tampil. Hanya filter lokasinya yang kosong
+  if (wilayahResult.status === "fulfilled") wilayah = wilayahResult.value;
 
   const categoryLabel = getCategory(filters.category)?.label;
   const title = filters.q
@@ -115,10 +140,11 @@ export default async function CatalogPage({
                 <p className="mt-1 text-gray-600">
                   {meta.total} produk ditemukan
                   {filters.q && categoryLabel && ` di kategori ${categoryLabel}`}
+                  {buyer && " · diurutkan dari toko terdekat"}
                 </p>
               )}
             </div>
-            {(filters.q || filters.category || filters.tipe || filters.kota) && (
+            {(filters.q || filters.category || filters.tipe || filters.provinsi) && (
               <Link
                 href="/catalog"
                 className="text-sm font-medium text-gray-900 underline underline-offset-4"
@@ -147,7 +173,7 @@ export default async function CatalogPage({
             ))}
           </div>
 
-          {/* Filter tipe & kota */}
+          {/* Filter tipe & lokasi */}
           <div className="mt-4 flex flex-col gap-3 border-b border-gray-200 pb-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="inline-flex self-start rounded-lg border border-gray-300 p-1">
               {[
@@ -169,31 +195,16 @@ export default async function CatalogPage({
               ))}
             </div>
 
-            <form action="/catalog" method="get" className="flex gap-2">
-              {filters.q && <input type="hidden" name="q" value={filters.q} />}
-              {filters.category && (
-                <input type="hidden" name="category" value={filters.category} />
-              )}
-              {filters.tipe && (
-                <input type="hidden" name="tipe" value={filters.tipe} />
-              )}
-              <label className="flex h-10 items-center gap-2 rounded-lg border border-gray-300 px-3 focus-within:border-gray-900">
-                <MapPin className="h-4 w-4 text-gray-500" />
-                <input
-                  type="text"
-                  name="kota"
-                  defaultValue={filters.kota}
-                  placeholder="Filter kota"
-                  className="w-32 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400"
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+              <NearMeToggle active={buyer !== null} />
+              <Suspense>
+                <LocationFilter
+                  wilayah={wilayah}
+                  provinsi={filters.provinsi}
+                  kota={filters.kota}
                 />
-              </label>
-              <button
-                type="submit"
-                className="h-10 rounded-lg bg-black px-4 text-sm font-medium text-white hover:bg-gray-800"
-              >
-                Terapkan
-              </button>
-            </form>
+              </Suspense>
+            </div>
           </div>
 
           {/* Hasil */}
@@ -203,6 +214,23 @@ export default async function CatalogPage({
                 Produk tidak bisa dimuat
               </p>
               <p className="mt-1 text-sm text-red-700">{errorMessage}</p>
+            </div>
+          ) : products.length === 0 && onlyReachable ? (
+            <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-gray-300 px-6 py-16 text-center">
+              <MapPinOff className="h-10 w-10 text-gray-400" />
+              <p className="mt-4 font-semibold text-gray-900">
+                Belum ada toko sewa di sekitarmu
+              </p>
+              <p className="mt-1 max-w-md text-sm text-gray-600">
+                Tidak ada toko yang jangkauan sewanya sampai ke lokasimu. Kamu tetap
+                bisa membeli kamera dari toko di seluruh Indonesia.
+              </p>
+              <Link
+                href={catalogHref(filters, { tipe: "beli" })}
+                className="mt-5 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+              >
+                Lihat produk yang bisa dibeli
+              </Link>
             </div>
           ) : products.length === 0 ? (
             <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed border-gray-300 px-6 py-16 text-center">

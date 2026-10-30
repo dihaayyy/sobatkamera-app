@@ -142,7 +142,6 @@ export default async function StoreProductsPage({
                     </div>
                     <p className="mt-0.5 text-sm text-gray-500">
                       {getCategory(product.kategori)?.label ?? "Tanpa kategori"}
-                      {product.kota && ` · ${product.kota}`}
                     </p>
                     <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-gray-700">
                       <span>

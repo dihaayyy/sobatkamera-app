@@ -3,12 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { CheckCircle2, Heart, LoaderCircle, ShoppingCart } from "lucide-react";
+import {
+  CheckCircle2,
+  Heart,
+  LoaderCircle,
+  LocateFixed,
+  MapPinOff,
+  ShoppingCart,
+} from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavbarData } from "@/contexts/NavbarDataContext";
 import { ApiError } from "@/lib/api";
+import { formatDistance } from "@/lib/buyer-location";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { loginHrefForCurrentPage } from "@/lib/redirect";
+import { useBuyerLocation } from "@/lib/use-buyer-location";
 import { navbarService } from "@/services/navbar.service";
 import {
   PAYMENT_METHODS,
@@ -17,13 +26,68 @@ import {
 
 type Mode = "sewa" | "beli";
 
+// Jangkauan sewa toko; inRange null = lokasi pembeli belum diketahui
+export type RentalRange = {
+  radiusKm: number;
+  distanceKm?: number;
+  inRange: boolean | null;
+};
+
 type ProductActionsProps = {
   productId: string;
   ownerId: string;
   rentPricePerDay?: number;
   sellPrice?: number;
   initialMode?: Mode;
+  // undefined kalau toko belum menandai lokasinya di peta
+  rentalRange?: RentalRange;
 };
+
+function RentalRangeNotice({ range }: { range: RentalRange }) {
+  const { enable, isLocating, error } = useBuyerLocation();
+
+  if (range.inRange === false) {
+    return (
+      <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <MapPinOff className="mt-0.5 h-4 w-4 shrink-0" />
+        <p>
+          Lokasimu ± {formatDistance(range.distanceKm ?? 0)} dari toko, di luar jangkauan
+          sewa (maks. {range.radiusKm} km).
+        </p>
+      </div>
+    );
+  }
+
+  if (range.inRange) {
+    return (
+      <p className="text-xs text-gray-600">
+        ± {formatDistance(range.distanceKm ?? 0)} dari lokasimu · dalam jangkauan sewa
+      </p>
+    );
+  }
+
+  return (
+    <div className="text-xs text-gray-600">
+      <p>
+        Toko ini melayani sewa dalam radius {range.radiusKm} km.{" "}
+        <button
+          type="button"
+          onClick={enable}
+          disabled={isLocating}
+          className="inline-flex items-center gap-1 font-medium text-gray-900 underline underline-offset-2 disabled:opacity-60"
+        >
+          {isLocating ? (
+            <LoaderCircle className="h-3 w-3 animate-spin" />
+          ) : (
+            <LocateFixed className="h-3 w-3" />
+          )}
+          Cek dari lokasiku
+        </button>
+      </p>
+      {error && <p className="mt-1 text-red-600">{error}</p>}
+    </div>
+  );
+}
 
 // Sama dengan default backend: deposit 30% dari total sewa
 const DEPOSIT_RATE = 0.3;
@@ -55,15 +119,19 @@ export default function ProductActions({
   rentPricePerDay,
   sellPrice,
   initialMode,
+  rentalRange,
 }: ProductActionsProps) {
   const router = useRouter();
   const { user, token, isAuthenticated, isLoading } = useAuth();
 
   const canRent = rentPricePerDay !== undefined;
   const canBuy = sellPrice !== undefined;
+  const outOfRange = rentalRange?.inRange === false;
   const [mode, setMode] = useState<Mode>(
-    initialMode === "beli" && canBuy ? "beli" : canRent ? "sewa" : "beli"
+    (initialMode === "beli" || outOfRange) && canBuy ? "beli" : canRent ? "sewa" : "beli"
   );
+  // Tombol sewa (pesan & keranjang) dimatikan kalau pembeli di luar jangkauan toko
+  const rentBlocked = mode === "sewa" && outOfRange;
 
   const today = toDateInput(new Date());
   const [startDate, setStartDate] = useState(today);
@@ -352,6 +420,8 @@ export default function ProductActions({
                   <dd>{formatRupiah(rentalTotal + rentalTotal * DEPOSIT_RATE)}</dd>
                 </div>
               </dl>
+
+              {rentalRange && <RentalRangeNotice range={rentalRange} />}
             </>
           ) : (
             <>
@@ -400,7 +470,7 @@ export default function ProductActions({
 
           <button
             type="submit"
-            disabled={isSubmitting || isLoading}
+            disabled={isSubmitting || isLoading || rentBlocked}
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-black py-3 font-medium text-white transition-colors hover:bg-gray-800 disabled:opacity-60"
           >
             {isSubmitting && <LoaderCircle className="h-4 w-4 animate-spin" />}
@@ -415,7 +485,7 @@ export default function ProductActions({
             <button
               type="button"
               onClick={handleAddToCart}
-              disabled={isAddingToCart || isLoading}
+              disabled={isAddingToCart || isLoading || rentBlocked}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-900 py-2.5 text-sm font-medium text-gray-900 transition-colors hover:bg-gray-100 disabled:opacity-60"
             >
               {isAddingToCart ? (

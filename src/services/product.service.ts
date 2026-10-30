@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api";
 import { getCategory } from "@/lib/categories";
+import type { Coordinates } from "@/lib/buyer-location";
 import {
   sellerName,
   type ApiProduct,
@@ -16,11 +17,17 @@ export type ProductQuery = {
   limit?: number;
   search?: string;
   kategori?: string;
+  provinsi?: string;
   kota?: string;
   min_price_sewa?: number;
   max_price_sewa?: number;
   min_price_jual?: number;
   max_price_jual?: number;
+  // Lokasi pembeli: hasil diurutkan dari toko terdekat
+  lat?: number;
+  lng?: number;
+  // Bersama lat/lng: hanya produk sewa dari toko yang menjangkau pembeli
+  dalam_jangkauan?: "true";
 };
 
 type FetchOptions = {
@@ -28,6 +35,9 @@ type FetchOptions = {
   cache?: RequestCache;
   revalidate?: number;
 };
+
+const locationQuery = (buyer?: Coordinates | null) =>
+  buyer ? { lat: buyer.lat, lng: buyer.lng } : {};
 
 export const productService = {
   list(query: ProductQuery = {}, { token, cache, revalidate }: FetchOptions = {}) {
@@ -39,8 +49,12 @@ export const productService = {
     });
   },
 
-  getById(id: string, { token, cache }: FetchOptions = {}) {
+  getById(
+    id: string,
+    { token, cache, buyer }: FetchOptions & { buyer?: Coordinates | null } = {}
+  ) {
     return apiFetch<ApiProduct>(`/products/${encodeURIComponent(id)}`, {
+      query: locationQuery(buyer),
       token,
       cache,
     });
@@ -63,10 +77,15 @@ export const productService = {
     return apiFetch<ApiProduct>("/products", { method: "POST", body: data, token });
   },
 
-  update(id: string, data: Partial<ProductInput>, token?: string | null) {
+  update(
+    id: string,
+    data: Partial<ProductInput>,
+    expectedUpdatedAt: string,
+    token?: string | null
+  ) {
     return apiFetch<ApiProduct>(`/products/${encodeURIComponent(id)}`, {
       method: "PUT",
-      body: data,
+      body: { ...data, expected_updated_at: expectedUpdatedAt },
       token,
     });
   },
@@ -96,7 +115,9 @@ export function toCardData(product: ApiProduct): ProductCardData {
     category: getCategory(product.kategori)?.label ?? "Lainnya",
     image: product.gambar ?? undefined,
     owner: sellerName(product.owner),
-    city: product.kota ?? undefined,
+    city: product.owner.store?.kota !== "-" ? product.owner.store?.kota : undefined,
+    distanceKm: product.jarak_km ?? undefined,
+    outOfRentalRange: product.dalam_jangkauan_sewa === false,
     rating: averageRating(product),
     reviewCount: product.reviews.length,
     rentPricePerDay:

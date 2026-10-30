@@ -8,6 +8,9 @@ export type ProductCardData = {
   image?: string;
   owner: string;
   city?: string;
+  // Hanya ada kalau lokasi pembeli diketahui
+  distanceKm?: number;
+  outOfRentalRange?: boolean;
   rating: number;
   reviewCount: number;
   rentPricePerDay?: number;
@@ -29,7 +32,6 @@ export type ApiProduct = {
   deskripsi: string | null;
   kategori: string | null;
   gambar: string | null;
-  kota: string | null;
   stok_sewa: number;
   stok_jual: number;
   // Prisma Decimal dikirim sebagai string
@@ -47,10 +49,16 @@ export type ApiProduct = {
     store?: ApiStoreSummary | null;
   };
   reviews: ApiReview[];
+  // Jarak ke toko & jangkauan sewa; null kalau lokasi pembeli/toko tidak diketahui
+  jarak_km: number | null;
+  dalam_jangkauan_sewa: boolean | null;
 };
 
 // GET /products/user/my-products: produk milik penjual yang login (tanpa data owner)
-export type ApiMyProduct = Omit<ApiProduct, "owner" | "reviews"> & {
+export type ApiMyProduct = Omit<
+  ApiProduct,
+  "owner" | "reviews" | "jarak_km" | "dalam_jangkauan_sewa"
+> & {
   reviews: { rating: number }[];
 };
 
@@ -65,7 +73,6 @@ export type ProductInput = {
   kategori: string;
   deskripsi?: string;
   gambar?: string;
-  kota?: string;
   stok_sewa: number;
   stok_jual: number;
   harga_sewa_per_hari?: number;
@@ -75,6 +82,11 @@ export type ProductInput = {
 // Nama yang ditampilkan sebagai penjual: nama toko, atau nama akun untuk data lama
 export const sellerName = (owner: ApiProduct["owner"]) =>
   owner.store?.nama_toko ?? owner.name;
+
+export const storeLocationLabel = (store: ApiStoreSummary | null | undefined) => {
+  if (!store || store.kota === "-") return undefined;
+  return store.provinsi ? `${store.kota}, ${store.provinsi}` : store.kota;
+};
 
 export type PaginationMeta = {
   total: number;

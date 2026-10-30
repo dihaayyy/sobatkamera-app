@@ -18,7 +18,7 @@ import { formatDateTime, formatRupiah } from "@/lib/format";
 import { getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
 import { adminService, type ProductStatus } from "@/services/admin.service";
 import { toNumber } from "@/services/product.service";
-import { sellerName, type ProductListResponse } from "@/types/product";
+import { sellerName, storeLocationLabel, type ProductListResponse } from "@/types/product";
 
 export const metadata: Metadata = { title: "Verifikasi Produk - Admin SobatKamera" };
 
@@ -135,7 +135,6 @@ export default async function AdminProductsPage({
                     </div>
                     <p className="mt-0.5 text-sm text-gray-500">
                       {getCategory(product.kategori)?.label ?? "Tanpa kategori"}
-                      {product.kota && ` · ${product.kota}`}
                       {` · diajukan ${formatDateTime(product.created_at)}`}
                     </p>
 
@@ -143,7 +142,7 @@ export default async function AdminProductsPage({
                       <Store className="h-4 w-4 shrink-0 text-gray-400" />
                       <span className="truncate">
                         {sellerName(product.owner)}
-                        {store?.kota && ` (${store.kota})`}
+                        {storeLocationLabel(store) && ` (${storeLocationLabel(store)})`}
                         {!store && " · belum punya toko"}
                       </span>
                     </p>

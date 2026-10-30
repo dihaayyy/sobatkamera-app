@@ -3,7 +3,12 @@ export type ApiStore = {
   store_id: string;
   nama_toko: string;
   slug: string;
+  // provinsi & koordinat null untuk toko lama yang belum melengkapi lokasi
+  provinsi: string | null;
   kota: string;
+  latitude: number | null;
+  longitude: number | null;
+  radius_sewa_km: number;
   alamat: string | null;
   deskripsi: string | null;
   no_whatsapp: string | null; // format 628xxx
@@ -14,19 +19,30 @@ export type ApiStore = {
 };
 
 // Ringkasan toko yang ikut dikirim bersama data owner produk
-export type ApiStoreSummary = Pick<ApiStore, "nama_toko" | "slug" | "kota">;
+export type ApiStoreSummary = Pick<
+  ApiStore,
+  "nama_toko" | "slug" | "provinsi" | "kota" | "latitude" | "longitude" | "radius_sewa_km"
+>;
 
 export type StoreInput = {
   nama_toko: string;
+  provinsi: string;
   kota: string;
+  latitude: number;
+  longitude: number;
+  radius_sewa_km?: number;
   alamat?: string;
   deskripsi?: string;
   no_whatsapp?: string;
 };
 
+type ClearableField = "alamat" | "deskripsi" | "no_whatsapp";
+
 // Saat update, null = kosongkan field opsional
-export type StoreUpdateInput = Partial<{
-  [K in keyof StoreInput]: K extends "nama_toko" | "kota"
-    ? string
-    : string | null;
-}>;
+export type StoreUpdateInput = Partial<
+  Omit<StoreInput, ClearableField> & { [K in ClearableField]: string | null }
+>;
+
+// Lokasi toko sudah lengkap (provinsi + titik di peta)?
+export const hasCompleteLocation = (store: ApiStore) =>
+  store.provinsi !== null && store.latitude !== null && store.longitude !== null;

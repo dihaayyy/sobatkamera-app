@@ -23,7 +23,7 @@ export default async function NewProductPage({
           Toko <strong>{store.nama_toko}</strong> berhasil diaktifkan! Yuk tambahkan produk pertamamu.
         </FormAlert>
       )}
-      <ProductForm mode="create" defaultKota={store.kota} />
+      <ProductForm mode="create" />
     </>
   );
 }
