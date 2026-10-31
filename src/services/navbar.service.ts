@@ -3,6 +3,7 @@ import type {
   AddToCartRequest,
   ApiCartItem,
   ApiNavbarSummary,
+  ApiWishlistPage,
 } from "@/types/navbar-api";
 
 // Semua endpoint ini wajib login, jadi token selalu dikirim
@@ -33,11 +34,8 @@ export const navbarService = {
     }),
 
   // Wishlist
-  checkWishlist: (productId: string, token: string) =>
-    apiFetch<{ product_id: string; in_wishlist: boolean }>(
-      `/wishlist/${encodeURIComponent(productId)}`,
-      { token }
-    ),
+  wishlist: (query: { page?: number; limit?: number }, token: string | null) =>
+    apiFetch<ApiWishlistPage>("/wishlist", { query, token, cache: "no-store" }),
   addToWishlist: (productId: string, token: string) =>
     apiFetch<unknown>("/wishlist", {
       method: "POST",

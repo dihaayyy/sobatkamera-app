@@ -7,12 +7,15 @@ import { useEffect, useState } from "react";
 import {
   Camera,
   Check,
+  Heart,
+  HeartOff,
   LoaderCircle,
   MapPin,
   ShoppingCart,
   Star,
   Store,
 } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavbarData } from "@/contexts/NavbarDataContext";
 import { ApiError } from "@/lib/api";
@@ -26,13 +29,21 @@ const actionBase =
 const disabledAction =
   "pointer-events-none border border-gray-200 bg-gray-100 text-gray-400";
 
-export default function ProductCard({ product }: { product: ProductCardData }) {
+export default function ProductCard({
+  product,
+  showWishlistButton = true,
+}: {
+  product: ProductCardData;
+  showWishlistButton?: boolean;
+}) {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
-  const { addToCart } = useNavbarData();
+  const { addToCart, wishlistIds, setWishlisted } = useNavbarData();
   const [justAdded, setJustAdded] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+  const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const inWishlist = wishlistIds.includes(product.id);
   const detailHref = `/product/${product.id}`;
   const hasRentPrice = product.rentPricePerDay !== undefined;
   // Toko terlalu jauh dari pembeli: harga sewa tetap tampil, tapi tidak bisa disewa
@@ -41,10 +52,13 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
 
   useEffect(() => {
     if (!justAdded && !error) return;
-    const timer = setTimeout(() => {
-      setJustAdded(false);
-      setError(null);
-    }, justAdded ? 1500 : 3000);
+    const timer = setTimeout(
+      () => {
+        setJustAdded(false);
+        setError(null);
+      },
+      justAdded ? 1500 : 3000,
+    );
     return () => clearTimeout(timer);
   }, [justAdded, error]);
 
@@ -62,18 +76,89 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
       await addToCart(
         canRent
           ? { product_id: product.id, mode: "sewa", rental_days: 1 }
-          : { product_id: product.id, mode: "beli" }
+          : { product_id: product.id, mode: "beli" },
       );
       setJustAdded(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Gagal menambahkan ke keranjang.");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Gagal menambahkan ke keranjang.",
+      );
     } finally {
       setIsAdding(false);
     }
   };
 
+  const handleToggleWishlist = async () => {
+    if (!isAuthenticated) {
+      toast(
+        "Masuk / Login terlebih dahulu untuk menyimpan item ini ke wishlist anda",
+        {
+          action: {
+            label: "Masuk",
+            onClick: () => router.push(loginHrefForCurrentPage()),
+          },
+        },
+      );
+
+      return;
+    }
+
+    setIsTogglingWishlist(true);
+    setError(null);
+    try {
+      await setWishlisted(product.id, !inWishlist);
+
+      const toastOptions = {
+        description: product.name,
+        action: { label: "Lihat", onClick: () => router.push("/wishlist") },
+      };
+
+      if (inWishlist) {
+        toast("Dihapus dari Wishlist", {
+          ...toastOptions,
+          icon: <HeartOff className="h-4 w-4" />,
+          style: {
+            background: "#fef2f2",
+            color: "b91c1c",
+          },
+        });
+      } else {
+        toast.success("Disimpan ke Wishlist", toastOptions);
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError ? err.message : "Gagal memperbarui wishlist.",
+      );
+    } finally {
+      setIsTogglingWishlist(false);
+    }
+  };
+
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-shadow hover:shadow-lg">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-shadow hover:shadow-lg">
+      {showWishlistButton && (
+        <button
+          type="button"
+          onClick={handleToggleWishlist}
+          disabled={isTogglingWishlist}
+          aria-pressed={inWishlist}
+          aria-label={
+            inWishlist
+              ? `Hapus ${product.name} dari wishlist`
+              : `Simpan ${product.name} ke wishlist`
+          }
+          title={inWishlist ? "Hapus dari wishlist" : "Simpan ke wishlist"}
+          className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm transition-transform hover:scale-110 disabled:opacity-60"
+        >
+          <Heart
+            className={`h-4 w-4 transition-colors ${
+              inWishlist ? "fill-red-600 text-red-600" : "text-gray-700"
+            }`}
+          />
+        </button>
+      )}
       <Link
         href={detailHref}
         className="relative block aspect-[4/3] overflow-hidden bg-white"
@@ -141,7 +226,9 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
             <p className="text-gray-900">
               {hasRentPrice ? (
                 <>
-                  <span className={`text-lg font-bold ${canRent ? "" : "text-gray-400"}`}>
+                  <span
+                    className={`text-lg font-bold ${canRent ? "" : "text-gray-400"}`}
+                  >
                     {formatRupiah(product.rentPricePerDay!)}
                   </span>
                   <span className="text-sm text-gray-600"> /hari</span>

@@ -9,6 +9,7 @@ import {
   LogOut,
   Camera,
   ChevronDown,
+  Heart,
   ShoppingCart,
   Search,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import NavDropdown from "@/components/layouts/navbar/NavDropdown";
 import NotificationMenu from "@/components/layouts/navbar/NotificationMenu";
 import MessageMenu from "@/components/layouts/navbar/MessageMenu";
 import CartMenu from "@/components/layouts/navbar/CartMenu";
+import WishlistMenu from "@/components/layouts/navbar/WishlistMenu";
 import AccountMenu, {
   Avatar,
   visibleAccountLinks,
@@ -52,6 +54,7 @@ export default function Header() {
     pendingReviews,
     cart,
     wishlist,
+    wishlistIds,
     store,
     markNotificationRead,
     markAllNotificationsRead,
@@ -95,15 +98,18 @@ export default function Header() {
     </Link>
   );
 
-  // Tamu yang klik keranjang diarahkan ke halaman login dulu
-  const guestCartLink = (
-    <Link
-      href="/login"
-      aria-label="Keranjang"
-      className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-900 transition-colors hover:bg-gray-100"
-    >
-      <ShoppingCart className="h-6 w-6" />
-    </Link>
+  // Tamu yang klik wishlist/keranjang diarahkan ke halaman login dulu
+  const guestIconClass =
+    "flex h-10 w-10 items-center justify-center rounded-lg text-gray-900 transition-colors hover:bg-gray-100";
+  const guestLinks = (
+    <>
+      <Link href="/login?redirect=/wishlist" aria-label="Wishlist" className={guestIconClass}>
+        <Heart className="h-6 w-6" />
+      </Link>
+      <Link href="/login" aria-label="Keranjang" className={guestIconClass}>
+        <ShoppingCart className="h-6 w-6" />
+      </Link>
+    </>
   );
 
   const userMenus = (
@@ -119,7 +125,8 @@ export default function Header() {
         complaints={complaints}
         pendingReviews={pendingReviews}
       />
-      <CartMenu cart={cart} wishlist={wishlist} onRemove={removeCartItem} />
+      <WishlistMenu items={wishlist} total={wishlistIds.length} />
+      <CartMenu cart={cart} onRemove={removeCartItem} />
     </>
   );
 
@@ -194,7 +201,7 @@ export default function Header() {
               </>
             ) : (
               <>
-                {guestCartLink}
+                {guestLinks}
                 <div className="ml-2 flex items-center gap-2">
                   <Link
                     href="/login"
@@ -215,7 +222,7 @@ export default function Header() {
 
           {/* Mobile Actions */}
           <div className="ml-auto flex items-center gap-1 md:hidden">
-            {isAuthenticated ? userMenus : guestCartLink}
+            {isAuthenticated ? userMenus : guestLinks}
             <button
               onClick={toggleMobileMenu}
               aria-label="Menu"

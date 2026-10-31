@@ -145,12 +145,22 @@ export function NavbarDataProvider({ children }: { children: ReactNode }) {
   const setWishlisted = useCallback(
     async (productId: string, wishlisted: boolean) => {
       const current = requireToken();
-      if (wishlisted) {
-        await navbarService.addToWishlist(productId, current);
-      } else {
-        await navbarService.removeFromWishlist(productId, current);
+      setData((previous) => ({
+        ...previous,
+        wishlistIds: wishlisted
+          ? [...previous.wishlistIds.filter((id) => id !== productId), productId]
+          : previous.wishlistIds.filter((id) => id !== productId),
+      }));
+
+      try {
+        if (wishlisted) {
+          await navbarService.addToWishlist(productId, current);
+        } else {
+          await navbarService.removeFromWishlist(productId, current);
+        }
+      } finally {
+        await refresh();
       }
-      await refresh();
     },
     [refresh, requireToken]
   );

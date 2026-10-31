@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { Camera } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -207,4 +209,16 @@ export function MenuTabs<T extends string>({
 
 export function MenuEmpty({ children }: { children: ReactNode }) {
   return <p className="px-4 py-10 text-center text-sm text-gray-500">{children}</p>;
+}
+
+export function MenuThumb({ image, alt }: { image?: string; alt: string }) {
+  return (
+    <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-gray-400">
+      {image ? (
+        <Image src={image} alt={alt} fill sizes="48px" className="object-cover" />
+      ) : (
+        <Camera className="h-5 w-5" />
+      )}
+    </span>
+  );
 }

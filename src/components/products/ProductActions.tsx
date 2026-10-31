@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
   Heart,
@@ -18,7 +18,6 @@ import { formatDistance } from "@/lib/buyer-location";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { loginHrefForCurrentPage } from "@/lib/redirect";
 import { useBuyerLocation } from "@/lib/use-buyer-location";
-import { navbarService } from "@/services/navbar.service";
 import {
   PAYMENT_METHODS,
   transactionService,
@@ -145,29 +144,11 @@ export default function ProductActions({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const { addToCart, setWishlisted, refresh: refreshNavbar } = useNavbarData();
+  const { addToCart, setWishlisted, wishlistIds, refresh: refreshNavbar } = useNavbarData();
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [cartNotice, setCartNotice] = useState<string | null>(null);
-  const [inWishlist, setInWishlist] = useState(false);
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
-
-  // Status tombol wishlist untuk user yang sedang login
-  useEffect(() => {
-    if (!isAuthenticated || !token) {
-      setInWishlist(false);
-      return;
-    }
-    let cancelled = false;
-    navbarService
-      .checkWishlist(productId, token)
-      .then((result) => {
-        if (!cancelled) setInWishlist(result.in_wishlist);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [isAuthenticated, token, productId]);
+  const inWishlist = wishlistIds.includes(productId);
 
   const rentalDays = useMemo(() => {
     const diff =
@@ -237,13 +218,10 @@ export default function ProductActions({
       return;
     }
 
-    const next = !inWishlist;
-    setInWishlist(next); // langsung ubah tampilan, kembalikan kalau gagal
     setIsTogglingWishlist(true);
     try {
-      await setWishlisted(productId, next);
+      await setWishlisted(productId, !inWishlist);
     } catch (err) {
-      setInWishlist(!next);
       setError(err instanceof ApiError ? err.message : "Gagal memperbarui wishlist.");
     } finally {
       setIsTogglingWishlist(false);

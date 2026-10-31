@@ -101,7 +101,7 @@ export function mapWishlistItem(item: ApiWishlistItem): WishlistItem {
   return {
     id: item.wishlist_item_id,
     productName: product.nama_kamera,
-    storeName: product.owner.name,
+    storeName: product.owner.store?.nama_toko ?? product.owner.name,
     rentPricePerDay:
       product.stok_sewa > 0 ? toNumber(product.harga_sewa_per_hari) : undefined,
     sellPrice: product.stok_jual > 0 ? toNumber(product.harga_jual) : undefined,

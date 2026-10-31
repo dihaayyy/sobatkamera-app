@@ -1,6 +1,5 @@
-// Bentuk data mentah dari backend untuk dropdown navbar.
-// Prisma Decimal dikirim sebagai string, DateTime sebagai ISO string.
 import type { ApiStore } from "@/types/store";
+import type { PaginationMeta } from "@/types/product";
 
 type ApiUserSummary = { user_id: string; name: string; fullname: string | null };
 
@@ -113,10 +112,20 @@ export type ApiCart = {
 // GET /wishlist
 export type ApiWishlistItem = {
   wishlist_item_id: string;
-  product: ApiShopProduct;
+  product: ApiShopProduct & {
+    kategori: string | null;
+    owner: ApiUserSummary & {
+      // null untuk penjual lama yang belum mengaktifkan toko
+      store: { nama_toko: string; kota: string } | null;
+    };
+    reviews: { rating: number }[];
+  };
 };
 
 export type ApiWishlist = { items: ApiWishlistItem[] };
+
+// GET /wishlist (halaman penuh, dengan pagination)
+export type ApiWishlistPage = ApiWishlist & { meta: PaginationMeta };
 
 // GET /me/summary: semua data navbar dalam satu request.
 // Bagian yang gagal dimuat di backend bernilai null.
@@ -127,6 +136,6 @@ export type ApiNavbarSummary = {
   pending_reviews: ApiPendingReview[] | null;
   cart: ApiCart | null;
   wishlist: ApiWishlist | null;
-  // null juga berarti user belum mengaktifkan toko
-  store: ApiStore | null;
+  wishlist_ids: string[] | null;
+  store: ApiStore | null; // Kalau null berarti user belum mengaktifkan toko
 };

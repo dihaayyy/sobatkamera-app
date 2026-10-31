@@ -97,6 +97,7 @@ export type NavbarData = {
   pendingReviews: PendingReview[];
   cart: CartItem[];
   wishlist: WishlistItem[];
+  wishlistIds: string[];
   // undefined = belum dimuat, null = belum mengaktifkan toko
   store: ApiStore | null | undefined;
 };
@@ -109,6 +110,7 @@ export const EMPTY_NAVBAR_DATA: NavbarData = {
   pendingReviews: [],
   cart: [],
   wishlist: [],
+  wishlistIds: [],
   store: undefined,
 };
 
@@ -137,6 +139,9 @@ export async function fetchNavbarData(token: string): Promise<Partial<NavbarData
   }
   if (summary.wishlist) {
     result.wishlist = summary.wishlist.items.map(mapWishlistItem);
+  }
+  if (summary.wishlist_ids) {
+    result.wishlistIds = summary.wishlist_ids;
   }
   // Selalu ditimpa: null di sini berarti toko memang belum aktif
   result.store = summary.store;

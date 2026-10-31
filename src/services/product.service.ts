@@ -101,7 +101,7 @@ export const productService = {
 export const toNumber = (value: string | null) =>
   value === null ? undefined : Number(value);
 
-export function averageRating(product: Pick<ApiProduct, "reviews">) {
+export function averageRating(product: { reviews: { rating: number }[] }) {
   if (product.reviews.length === 0) return 0;
   const total = product.reviews.reduce((sum, review) => sum + review.rating, 0);
   return Math.round((total / product.reviews.length) * 10) / 10;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { NavbarDataProvider } from "@/contexts/NavbarDataContext";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,6 +32,16 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
       >
         <AuthProvider>
+          <Toaster
+            position="top-center"
+            richColors
+            duration={2000}
+            toastOptions={{
+              style: {
+                borderRadius: "12px",
+              },
+            }}
+          />
           <NavbarDataProvider>{children}</NavbarDataProvider>
         </AuthProvider>
       </body>
