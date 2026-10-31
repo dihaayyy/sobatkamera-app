@@ -123,9 +123,19 @@ export default function ProductCard({
             background: "#fef2f2",
             color: "b91c1c",
           },
+          actionButtonStyle: {
+            background: "#E53935",
+            color: "#ffffff",
+          },
         });
       } else {
-        toast.success("Disimpan ke Wishlist", toastOptions);
+        toast.success("Disimpan ke Wishlist", {
+          ...toastOptions,
+          actionButtonStyle: {
+            background: "#15803d",
+            color: "#ffffff",
+          },
+        });
       }
     } catch (err) {
       toast.error(
