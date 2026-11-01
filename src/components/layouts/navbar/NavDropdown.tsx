@@ -169,7 +169,12 @@ export function MenuHeader({
   );
 }
 
-type Tab<T extends string> = { value: T; label: string; count?: number };
+type Tab<T extends string> = {
+  value: T;
+  label: string;
+  count?: number;
+  countTone?: "red" | "gray";
+};
 
 export function MenuTabs<T extends string>({
   tabs,
@@ -197,7 +202,11 @@ export function MenuTabs<T extends string>({
         >
           {tab.label}
           {!!tab.count && (
-            <span className="rounded-full bg-red-600 px-1.5 text-[10px] font-bold leading-4 text-white">
+            <span
+              className={`rounded-full px-1.5 text-[10px] font-bold leading-4 ${
+                tab.countTone === "gray" ? "bg-gray-200 text-gray-700" : "bg-red-600 text-white"
+              }`}
+            >
               {tab.count > 99 ? "99+" : tab.count}
             </span>
           )}

@@ -23,6 +23,20 @@ const toNumber = (value: string | null) =>
 export const orderCode = (transactionId: string) =>
   `SK-${transactionId.slice(-6).toUpperCase()}`;
 
+// Notifikasi untuk penjual mengarah ke dashboard toko, sisanya ke pesanan pembeli
+function notificationHref(item: ApiNotification) {
+  switch (item.type) {
+    case "review_received":
+      return "/store/reviews";
+    case "complaint_received":
+      return "/store/complaints";
+    case "deposit_refunded":
+      return item.rental_transaction_id ? `/orders/sewa/${item.rental_transaction_id}` : "/orders";
+    default:
+      return "/orders";
+  }
+}
+
 export function mapNotification(item: ApiNotification): NotificationItem {
   return {
     id: item.notification_id,
@@ -32,12 +46,11 @@ export function mapNotification(item: ApiNotification): NotificationItem {
     status: item.order_status ?? undefined,
     deadline: item.deadline ?? undefined,
     amount: toNumber(item.amount),
+    rating: item.rating ?? undefined,
+    note: item.note ?? undefined,
     createdAt: item.created_at,
     read: item.is_read,
-    href:
-      item.type === "deposit_refunded" && item.rental_transaction_id
-        ? `/orders/sewa/${item.rental_transaction_id}`
-        : "/orders",
+    href: notificationHref(item),
   };
 }
 
@@ -79,7 +92,7 @@ export function mapPendingReview(item: ApiPendingReview): PendingReview {
   return {
     id: item.transaction_id,
     productName: item.product.nama_kamera,
-    storeName: item.product.owner.name,
+    storeName: item.product.owner.store?.nama_toko ?? item.product.owner.name,
     // Backend mengirim tanggal transaksi dibuat, bukan tanggal selesai
     completedAt: item.transaction_date,
     href: `/orders/${item.transaction_type}/${item.transaction_id}#ulasan`,

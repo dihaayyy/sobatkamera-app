@@ -1,10 +1,14 @@
 import { apiFetch } from "@/lib/api";
 import type { TransactionStatus } from "@/services/transaction.service";
 import type {
+  ApiMyComplaint,
   ApiMyOrderDetail,
+  MyComplaintList,
   MyPurchaseList,
   MyRentalList,
+  MyReviewList,
 } from "@/types/order";
+import type { ApiPendingReview } from "@/types/navbar-api";
 
 type ListQuery = { page?: number; limit?: number; status?: TransactionStatus };
 type Token = string | null | undefined;
@@ -45,6 +49,25 @@ export const orderService = {
     rating: number;
     comment?: string;
   }) => apiFetch<unknown>("/reviews", { method: "POST", body: data }),
+
+  // comment null = hapus komentar
+  updateReview: (id: string, data: { rating: number; comment: string | null }) =>
+    apiFetch<unknown>(`/reviews/${encodeURIComponent(id)}`, { method: "PUT", body: data }),
+
+  deleteReview: (id: string) =>
+    apiFetch<null>(`/reviews/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  myReviews: (query: { page?: number; limit?: number }, token: Token) =>
+    apiFetch<MyReviewList>("/reviews/my-reviews", { query, token, cache: "no-store" }),
+
+  pendingReviews: (token: Token) =>
+    apiFetch<ApiPendingReview[]>("/reviews/pending", { token, cache: "no-store" }),
+
+  myComplaints: (
+    query: { page?: number; limit?: number; status?: ApiMyComplaint["status"] },
+    token: Token
+  ) =>
+    apiFetch<MyComplaintList>("/complaints/my-complaints", { query, token, cache: "no-store" }),
 
   createComplaint: (
     type: OrderType,

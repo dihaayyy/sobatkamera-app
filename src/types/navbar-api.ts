@@ -14,7 +14,9 @@ export type ApiNotificationType =
   | "rental_deadline"
   | "payment_deadline"
   | "payment_expired"
-  | "deposit_refunded";
+  | "deposit_refunded"
+  | "review_received"
+  | "complaint_received";
 
 export type ApiFulfillmentStatus = "diproses" | "siap_diambil" | "diantar" | "sampai";
 
@@ -26,6 +28,8 @@ export type ApiNotification = {
   order_status: ApiFulfillmentStatus | null;
   deadline: string | null;
   amount: string | null;
+  rating: number | null; // review_received
+  note: string | null; // isi ulasan / masalah komplain
   is_read: boolean;
   created_at: string;
   rental_transaction_id: string | null;
@@ -71,7 +75,9 @@ export type ApiComplaintList = { complaints: ApiComplaint[] };
 
 // GET /reviews/pending
 export type ApiPendingReview = {
-  product: ApiProductSummary & { owner: ApiUserSummary };
+  product: ApiProductSummary & {
+    owner: ApiUserSummary & { store: { nama_toko: string } | null };
+  };
   transaction_type: "sewa" | "beli";
   transaction_id: string;
   transaction_date: string;

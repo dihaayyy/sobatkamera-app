@@ -68,6 +68,26 @@ export type ApiOrderReview = {
   created_at: string;
 };
 
+export type ApiActivityProduct = {
+  product_id: string;
+  nama_kamera: string;
+  gambar: string | null;
+  owner: { user_id: string; name: string; store: { nama_toko: string } | null };
+};
+
+// GET /reviews/my-reviews
+export type ApiMyReview = ApiOrderReview & { product: ApiActivityProduct };
+export type MyReviewList = { reviews: ApiMyReview[]; meta: PaginationMeta };
+
+// GET /complaints/my-complaints
+export type ApiMyComplaint = ApiOrderComplaint & {
+  has_unread_update: boolean;
+  product: ApiActivityProduct;
+  rentalTransaction: { rental_transaction_id: string } | null;
+  saleTransaction: { sale_transaction_id: string } | null;
+};
+export type MyComplaintList = { complaints: ApiMyComplaint[]; meta: PaginationMeta };
+
 // GET /me/orders/:type/:id
 type OrderDetailExtras = {
   review: ApiOrderReview | null;

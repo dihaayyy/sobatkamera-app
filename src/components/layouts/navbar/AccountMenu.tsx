@@ -10,7 +10,6 @@ import {
   Settings,
   Shield,
   Store,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import NavDropdown from "./NavDropdown";
@@ -45,7 +44,6 @@ export const visibleAccountLinks = (
   activeOrders?: { rentals: number; sales: number; total: number },
 ): AccountLink[] =>
   [
-    { href: "/settings/profile", label: "Profil Saya", icon: UserRound },
     {
       href: activeOrders && activeOrders.rentals === 0 && activeOrders.sales > 0
         ? "/orders?type=beli"

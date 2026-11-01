@@ -6,7 +6,9 @@ import {
   Bell,
   CalendarClock,
   CircleCheckBig,
+  MessageSquareWarning,
   Package,
+  Star,
   Store,
   Truck,
   Wallet,
@@ -38,7 +40,7 @@ type Filter = "semua" | "transaksi" | "tenggat";
 const isDeadline = (item: NotificationItem) =>
   item.type === "rental_deadline" || item.type === "payment_deadline";
 
-function describe(item: NotificationItem) {
+export function describeNotification(item: NotificationItem) {
   const kind = item.transaction === "sewa" ? "Sewa" : "Pembelian";
 
   if (item.type === "payment_expired") {
@@ -46,6 +48,25 @@ function describe(item: NotificationItem) {
       icon: XCircle,
       iconClass: "bg-red-100 text-red-700",
       title: `${kind} dibatalkan: pembayaran melewati tenggat`,
+      detail: null,
+    };
+  }
+
+  if (item.type === "review_received") {
+    const low = (item.rating ?? 5) <= 2;
+    return {
+      icon: Star,
+      iconClass: low ? "bg-red-100 text-red-700" : "bg-yellow-100 text-yellow-700",
+      title: `Ulasan baru${item.rating ? ` ★${item.rating}` : ""}${item.note ? `: "${item.note}"` : ""}`,
+      detail: null,
+    };
+  }
+
+  if (item.type === "complaint_received") {
+    return {
+      icon: MessageSquareWarning,
+      iconClass: "bg-red-100 text-red-700",
+      title: `Komplain baru${item.note ? `: ${item.note}` : ""}`,
       detail: null,
     };
   }
@@ -145,7 +166,7 @@ export default function NotificationMenu({
       ) : (
         <ul className="max-h-[60vh] divide-y divide-gray-100 overflow-y-auto md:max-h-96">
           {visible.map((item) => {
-            const { icon: Icon, iconClass, title, detail } = describe(item);
+            const { icon: Icon, iconClass, title, detail } = describeNotification(item);
             return (
               <li key={item.id}>
                 <Link

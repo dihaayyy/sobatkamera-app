@@ -22,8 +22,8 @@ const COMPLAINT_STATUS: Record<ComplaintStatus, { label: string; className: stri
 
 const TAB_LINKS: Record<Tab, { title: string; href: string }> = {
   chat: { title: "Chat dengan Penjual", href: "/chat" },
-  komplain: { title: "Komplain Pesanan", href: "/orders" },
-  ulasan: { title: "Ulasan", href: "/orders?status=completed" },
+  komplain: { title: "Komplain Pesanan", href: "/complaints" },
+  ulasan: { title: "Ulasan", href: "/reviews" },
 };
 
 function Initial({ name }: { name: string }) {
@@ -47,7 +47,7 @@ export default function MessageMenu({
 
   const unreadChats = chats.reduce((sum, chat) => sum + chat.unread, 0);
   const unreadComplaints = complaints.filter((item) => item.unread).length;
-  const total = unreadChats + unreadComplaints + pendingReviews.length;
+  const total = unreadChats + unreadComplaints;
 
   return (
     <NavDropdown
@@ -62,7 +62,7 @@ export default function MessageMenu({
         tabs={[
           { value: "chat", label: "Chat", count: unreadChats },
           { value: "komplain", label: "Komplain", count: unreadComplaints },
-          { value: "ulasan", label: "Ulasan", count: pendingReviews.length },
+          { value: "ulasan", label: "Ulasan", count: pendingReviews.length, countTone: "gray" },
         ]}
       />
 

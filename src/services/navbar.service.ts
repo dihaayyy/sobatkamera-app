@@ -3,8 +3,10 @@ import type {
   AddToCartRequest,
   ApiCartItem,
   ApiNavbarSummary,
+  ApiNotificationList,
   ApiWishlistPage,
 } from "@/types/navbar-api";
+import type { PaginationMeta } from "@/types/product";
 
 // Semua endpoint ini wajib login, jadi token selalu dikirim
 export const navbarService = {
@@ -13,7 +15,18 @@ export const navbarService = {
     apiFetch<ApiNavbarSummary>("/me/summary", { token }),
 
   // Notifikasi
-  markNotificationRead: (id: string, token: string) =>
+  notifications: (
+    query: { page?: number; limit?: number; category?: "transaksi" | "tenggat" },
+    token: string | null
+  ) =>
+    apiFetch<ApiNotificationList & { meta: PaginationMeta }>("/notifications", {
+      query,
+      token,
+      cache: "no-store",
+    }),
+  deleteNotification: (id: string) =>
+    apiFetch<null>(`/notifications/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  markNotificationRead: (id: string, token?: string) =>
     apiFetch<unknown>(`/notifications/${encodeURIComponent(id)}/read`, {
       method: "PUT",
       token,

@@ -13,6 +13,7 @@ interface AuthContextType {
   verifyOtp: (email: string, otp: string) => Promise<ApiResponse>;
   requestOtp: (email: string) => Promise<ApiResponse>;
   logout: () => Promise<void>;
+  updateSession: (changes: { user?: Partial<User>; token?: string }) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -121,8 +122,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Di-memo supaya aman dipakai sebagai dependency hook lain (mis. polling navbar)
   const logout = useCallback(async () => {
-    // Cabut token di backend dulu agar tidak bisa dipakai lagi.
-    // Gagal (server mati / token sudah tidak valid) tetap lanjut logout di browser.
     if (token) {
       await authService.logout(token).catch(() => undefined);
     }
@@ -138,6 +137,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = '/login';
   }, [token]);
 
+  const updateSession = useCallback(
+    (changes: { user?: Partial<User>; token?: string }) => {
+      if (changes.token) {
+        setToken(changes.token);
+        authService.setCookie('auth_token', changes.token, 7);
+      }
+      if (changes.user) {
+        setUser((previous) => {
+          if (!previous) return previous;
+          const next = { ...previous, ...changes.user };
+          authService.setCookie('user_data', encodeURIComponent(JSON.stringify(next)), 7);
+          return next;
+        });
+      }
+    },
+    []
+  );
+
   const value = {
     user,
     token,
@@ -148,6 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     verifyOtp,
     requestOtp,
     logout,
+    updateSession,
   };
 
   return (

@@ -9,11 +9,21 @@ import { orderService } from "@/services/order.service";
 const RATING_LABELS = ["", "Sangat buruk", "Kurang", "Cukup", "Bagus", "Sangat bagus"];
 const MIN_COMMENT = 5;
 
-export default function ReviewForm({ productId }: { productId: string }) {
+export default function ReviewForm({
+  productId,
+  existing,
+  onDone,
+  onCancel,
+}: {
+  productId: string;
+  existing?: { reviewId: string; rating: number; comment: string | null };
+  onDone?: () => void;
+  onCancel?: () => void;
+}) {
   const router = useRouter();
-  const [rating, setRating] = useState(0);
+  const [rating, setRating] = useState(existing?.rating ?? 0);
   const [hovered, setHovered] = useState(0);
-  const [comment, setComment] = useState("");
+  const [comment, setComment] = useState(existing?.comment ?? "");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -34,12 +44,18 @@ export default function ReviewForm({ productId }: { productId: string }) {
     setIsSaving(true);
     setError("");
     try {
-      await orderService.createReview({
-        product_id: productId,
-        rating,
-        comment: trimmed || undefined,
-      });
+      if (existing) {
+        await orderService.updateReview(existing.reviewId, { rating, comment: trimmed || null });
+      } else {
+        await orderService.createReview({
+          product_id: productId,
+          rating,
+          comment: trimmed || undefined,
+        });
+      }
       router.refresh();
+      onDone?.();
+      setIsSaving(false);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Ulasan gagal dikirim.");
       setIsSaving(false);
@@ -89,14 +105,26 @@ export default function ReviewForm({ productId }: { productId: string }) {
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={isSaving}
-        className="inline-flex h-10 items-center gap-2 rounded-lg bg-black px-4 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
-      >
-        {isSaving && <LoaderCircle className="h-4 w-4 animate-spin" />}
-        Kirim Ulasan
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-black px-4 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
+        >
+          {isSaving && <LoaderCircle className="h-4 w-4 animate-spin" />}
+          {existing ? "Simpan Perubahan" : "Kirim Ulasan"}
+        </button>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSaving}
+            className="inline-flex h-10 items-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-900 hover:border-gray-900 disabled:opacity-60"
+          >
+            Batal
+          </button>
+        )}
+      </div>
     </form>
   );
 }

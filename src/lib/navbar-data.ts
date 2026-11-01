@@ -20,7 +20,9 @@ export type NotificationType =
   | "rental_deadline"
   | "payment_deadline"
   | "payment_expired" // pesanan dibatalkan otomatis karena lewat tenggat pembayaran
-  | "deposit_refunded";
+  | "deposit_refunded"
+  | "review_received"
+  | "complaint_received"; 
 
 export type NotificationItem = {
   id: string;
@@ -30,6 +32,8 @@ export type NotificationItem = {
   status?: OrderStatus; // untuk type "order"
   deadline?: string; // untuk type tenggat & payment_expired
   amount?: number; // untuk tenggat pembayaran
+  rating?: number; // untuk ulasan baru
+  note?: string; // isi ulasan / masalah komplain
   createdAt: string;
   read: boolean;
   href: string;
