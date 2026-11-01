@@ -16,7 +16,9 @@ export type ApiNotificationType =
   | "payment_expired"
   | "deposit_refunded"
   | "review_received"
-  | "complaint_received";
+  | "complaint_received"
+  | "product_published"
+  | "product_rejected";
 
 export type ApiFulfillmentStatus = "diproses" | "siap_diambil" | "diantar" | "sampai";
 
@@ -24,12 +26,12 @@ export type ApiFulfillmentStatus = "diproses" | "siap_diambil" | "diantar" | "sa
 export type ApiNotification = {
   notification_id: string;
   type: ApiNotificationType;
-  transaction_type: "sewa" | "beli";
+  transaction_type: "sewa" | "beli" | null; // null untuk notifikasi produk
   order_status: ApiFulfillmentStatus | null;
   deadline: string | null;
   amount: string | null;
   rating: number | null; // review_received
-  note: string | null; // isi ulasan / masalah komplain
+  note: string | null; // bisa untuk isi ulasan, masalah komplain, dan alasan produk ditolak
   is_read: boolean;
   created_at: string;
   rental_transaction_id: string | null;
@@ -42,15 +44,19 @@ export type ApiNotificationList = {
   unread_count: number;
 };
 
+export type ApiChatParticipant = ApiUserSummary & {
+  store: { nama_toko: string; slug: string } | null;
+};
+
 // GET /chats
 export type ApiConversation = {
   conversation_id: string;
-  buyer_id: string;
+  buyer_id: string; // yang memulai percakapan
   seller_id: string;
   last_message_at: string;
-  other_user: ApiUserSummary;
+  other_user: ApiChatParticipant;
   product: ApiProductSummary | null;
-  last_message: { content: string; created_at: string } | null;
+  last_message: { content: string; sender_id: string; created_at: string } | null;
   unread_count: number;
 };
 
@@ -88,7 +94,7 @@ type ApiShopProduct = ApiProductSummary & {
   harga_jual: string | null;
   stok_sewa: number;
   stok_jual: number;
-  status: "pending_verification" | "published";
+  status: "pending_verification" | "published" | "rejected";
   owner: ApiUserSummary;
 };
 

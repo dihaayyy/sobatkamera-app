@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Camera, PackageCheck, Store } from "lucide-react";
-import ProductVerifyButton from "@/components/admin/ProductVerifyButton";
+import { Camera, History, PackageCheck, Store } from "lucide-react";
+import ProductReviewActions from "@/components/admin/ProductReviewActions";
 import {
   EmptyState,
   ErrorState,
@@ -18,7 +18,12 @@ import { formatDateTime, formatRupiah } from "@/lib/format";
 import { getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
 import { adminService, type ProductStatus } from "@/services/admin.service";
 import { toNumber } from "@/services/product.service";
-import { sellerName, storeLocationLabel, type ProductListResponse } from "@/types/product";
+import {
+  PRODUCT_STATUS,
+  sellerName,
+  storeLocationLabel,
+  type ProductListResponse,
+} from "@/types/product";
 
 export const metadata: Metadata = { title: "Verifikasi Produk - Admin SobatKamera" };
 
@@ -30,6 +35,7 @@ type StatusTab = ProductStatus | "all";
 const STATUS_TABS: { value: StatusTab; label: string }[] = [
   { value: "pending_verification", label: "Menunggu verifikasi" },
   { value: "published", label: "Tayang" },
+  { value: "rejected", label: "Ditolak" },
   { value: "all", label: "Semua" },
 ];
 
@@ -79,7 +85,7 @@ export default async function AdminProductsPage({
     <>
       <PageTitle
         title="Verifikasi Produk"
-        description="Periksa produk baru dari penjual sebelum tayang di katalog."
+        description="Periksa produk baru, dan produk yang nama, deskripsi, kategori, atau fotonya diubah penjual, sebelum tayang di katalog."
       />
 
       <FilterChips
@@ -110,6 +116,7 @@ export default async function AdminProductsPage({
               const rentPrice = toNumber(product.harga_sewa_per_hari);
               const sellPrice = toNumber(product.harga_jual);
               const published = product.status === "published";
+              const statusInfo = PRODUCT_STATUS[product.status];
               const store = product.owner.store;
               return (
                 <li
@@ -128,15 +135,32 @@ export default async function AdminProductsPage({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold text-gray-900">{product.nama_kamera}</p>
-                      <StatusBadge
-                        label={published ? "Tayang" : "Menunggu verifikasi"}
-                        tone={published ? "green" : "amber"}
-                      />
+                      <StatusBadge label={statusInfo.label} tone={statusInfo.tone} />
                     </div>
                     <p className="mt-0.5 text-sm text-gray-500">
                       {getCategory(product.kategori)?.label ?? "Tanpa kategori"}
                       {` · diajukan ${formatDateTime(product.created_at)}`}
+                      {product.updated_at !== product.created_at &&
+                        ` · diubah ${formatDateTime(product.updated_at)}`}
                     </p>
+
+                    {product.rejection_reason && (
+                      <p
+                        className={`mt-2 flex gap-1.5 rounded-lg px-3 py-2 text-sm ${
+                          product.status === "rejected"
+                            ? "bg-red-50 text-red-800"
+                            : "bg-amber-50 text-amber-900"
+                        }`}
+                      >
+                        <History className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>
+                          {product.status === "rejected"
+                            ? "Ditolak: "
+                            : "Diajukan ulang setelah ditolak. Alasan sebelumnya: "}
+                          {product.rejection_reason}
+                        </span>
+                      </p>
+                    )}
 
                     <p className="mt-2 flex items-center gap-1.5 text-sm text-gray-700">
                       <Store className="h-4 w-4 shrink-0 text-gray-400" />
@@ -169,8 +193,8 @@ export default async function AdminProductsPage({
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 items-start gap-2 sm:flex-col sm:items-end">
-                    <ProductVerifyButton
+                  <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                    <ProductReviewActions
                       productId={product.product_id}
                       productName={product.nama_kamera}
                       status={product.status}

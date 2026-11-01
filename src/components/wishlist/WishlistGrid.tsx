@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Heart, LoaderCircle, Undo2, X } from "lucide-react";
 import ProductCard from "@/components/products/ProductCard";
-import { useNavbarData } from "@/contexts/NavbarDataContext";
+import { useNavbarData } from "@/lib/use-navbar-data";
 import { ApiError } from "@/lib/api";
 import type { ProductCardData } from "@/types/product";
 

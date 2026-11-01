@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  BadgeCheck,
   Bell,
   CalendarClock,
   CircleCheckBig,
+  CircleX,
   MessageSquareWarning,
   Package,
   Star,
@@ -67,6 +69,24 @@ export function describeNotification(item: NotificationItem) {
       icon: MessageSquareWarning,
       iconClass: "bg-red-100 text-red-700",
       title: `Komplain baru${item.note ? `: ${item.note}` : ""}`,
+      detail: null,
+    };
+  }
+
+  if (item.type === "product_published") {
+    return {
+      icon: BadgeCheck,
+      iconClass: "bg-green-100 text-green-700",
+      title: "Produk lolos verifikasi dan sudah tayang",
+      detail: null,
+    };
+  }
+
+  if (item.type === "product_rejected") {
+    return {
+      icon: CircleX,
+      iconClass: "bg-red-100 text-red-700",
+      title: `Produk ditolak${item.note ? `: ${item.note}` : ""}`,
       detail: null,
     };
   }

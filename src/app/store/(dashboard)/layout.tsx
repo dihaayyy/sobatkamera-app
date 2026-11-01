@@ -4,16 +4,12 @@ import { CircleAlert } from "lucide-react";
 import StoreNav from "@/components/store/StoreNav";
 import StoreTabs from "@/components/store/StoreTabs";
 import { getMyStoreOnServer, getServerToken } from "@/lib/server-auth";
-import { productService } from "@/services/product.service";
+import { productService, type MyProductStatus } from "@/services/product.service";
 
-// Jumlah produk menunggu verifikasi (titik merah di ikon ⓘ navbar penjual).
 // Gagal dimuat tidak menghalangi dashboard tampil.
-async function countPendingProducts() {
+async function countProducts(status: MyProductStatus) {
   try {
-    const result = await productService.mine(
-      { status: "pending_verification", limit: 1 },
-      await getServerToken()
-    );
+    const result = await productService.mine({ status, limit: 1 }, await getServerToken());
     return result.meta.total;
   } catch {
     return 0;
@@ -30,11 +26,14 @@ export default async function StoreDashboardLayout({
   const store = await getMyStoreOnServer();
   if (!store) redirect("/store/activate");
 
-  const pendingCount = await countPendingProducts();
+  const [pendingCount, rejectedCount] = await Promise.all([
+    countProducts("pending_verification"),
+    countProducts("rejected"),
+  ]);
 
   return (
     <>
-      <StoreNav store={store} pendingCount={pendingCount} />
+      <StoreNav store={store} pendingCount={pendingCount} rejectedCount={rejectedCount} />
       <main className="min-h-screen bg-gray-50 pt-24 pb-20">
         <div className="container mx-auto px-4">
           <StoreTabs />

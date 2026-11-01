@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import {
   Camera,
   CircleAlert,
+  CircleX,
   Clock,
   Info,
   MessageSquareText,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavbarData } from "@/contexts/NavbarDataContext";
+import { useNavbarData } from "@/lib/use-navbar-data";
 import NavDropdown, { CountBadge, MenuEmpty, MenuHeader } from "@/components/layouts/navbar/NavDropdown";
 import NotificationMenu from "@/components/layouts/navbar/NotificationMenu";
 import AccountMenu from "@/components/layouts/navbar/AccountMenu";
@@ -24,14 +25,26 @@ type StoreNotice = {
   urgent?: boolean;
 };
 
-// Hal yang perlu diperhatikan penjual (isi dropdown ⓘ)
-function storeNotices(store: ApiStore, pendingCount: number): StoreNotice[] {
+// isi dropdown ⓘ
+function storeNotices(
+  store: ApiStore,
+  pendingCount: number,
+  rejectedCount: number
+): StoreNotice[] {
   const notices: StoreNotice[] = [];
   if (!store.is_active) {
     notices.push({
       icon: CircleAlert,
       text: "Tokomu dinonaktifkan admin. Kamu belum bisa menambah produk.",
       href: "/store/settings",
+      urgent: true,
+    });
+  }
+  if (rejectedCount > 0) {
+    notices.push({
+      icon: CircleX,
+      text: `${rejectedCount} produk ditolak admin. Lihat alasannya dan perbaiki supaya bisa tayang.`,
+      href: "/store/products?status=rejected",
       urgent: true,
     });
   }
@@ -70,9 +83,11 @@ function storeNotices(store: ApiStore, pendingCount: number): StoreNotice[] {
 export default function StoreNav({
   store,
   pendingCount,
+  rejectedCount,
 }: {
   store: ApiStore;
   pendingCount: number;
+  rejectedCount: number;
 }) {
   const router = useRouter();
   const { user, logout } = useAuth();
@@ -89,7 +104,7 @@ export default function StoreNav({
   const buyerMessages = chats
     .filter((chat) => chat.sellerId === user?.user_id)
     .reduce((sum, chat) => sum + chat.unread, 0);
-  const notices = storeNotices(store, pendingCount);
+  const notices = storeNotices(store, pendingCount, rejectedCount);
 
   const handleLogout = async () => {
     await logout();

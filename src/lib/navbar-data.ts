@@ -1,6 +1,6 @@
 // Data dropdown navbar (notifikasi, chat, komplain, ulasan, keranjang, wishlist).
 // Diambil dari backend lalu diubah ke tipe di bawah oleh fungsi di navbar-mappers.ts.
-// State & aksinya ada di contexts/NavbarDataContext.tsx.
+
 import { navbarService } from "@/services/navbar.service";
 import type { ApiStore } from "@/types/store";
 import {
@@ -22,18 +22,20 @@ export type NotificationType =
   | "payment_expired" // pesanan dibatalkan otomatis karena lewat tenggat pembayaran
   | "deposit_refunded"
   | "review_received"
-  | "complaint_received"; 
+  | "complaint_received"
+  | "product_published"
+  | "product_rejected";
 
 export type NotificationItem = {
   id: string;
   type: NotificationType;
   productName: string;
-  transaction: TransactionType;
+  transaction?: TransactionType; // kosong untuk notifikasi produk
   status?: OrderStatus; // untuk type "order"
   deadline?: string; // untuk type tenggat & payment_expired
   amount?: number; // untuk tenggat pembayaran
   rating?: number; // untuk ulasan baru
-  note?: string; // isi ulasan / masalah komplain
+  note?: string; // isi ulasan / masalah komplain / alasan produk ditolak
   createdAt: string;
   read: boolean;
   href: string;
@@ -41,11 +43,12 @@ export type NotificationItem = {
 
 export type ChatThread = {
   id: string;
-  // Pemilik produk di percakapan ini. Sama dengan user yang login = chat dari pembeli.
   sellerId: string;
-  storeName: string;
-  productName?: string;
+  contactName: string; // nama toko kalau ia penjual, nama orangnya kalau pembeli
+  contactRole: "penjual" | "pembeli";
+  product?: { id: string; name: string; image?: string };
   lastMessage: string;
+  lastMessageMine: boolean;
   updatedAt: string;
   unread: number;
   href: string;

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LoaderCircle, LocateFixed, MessageCircle, Radar, Store } from "lucide-react";
-import { useNavbarData } from "@/contexts/NavbarDataContext";
+import { useNavbarData } from "@/lib/use-navbar-data";
 import { ApiError } from "@/lib/api";
 import { requestCurrentPosition, type Coordinates } from "@/lib/buyer-location";
 import { geoService, type Wilayah } from "@/services/geo.service";

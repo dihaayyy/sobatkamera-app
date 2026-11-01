@@ -23,7 +23,7 @@ import {
   toNumber,
   type MyProductStatus,
 } from "@/services/product.service";
-import type { MyProductListResponse } from "@/types/product";
+import { PRODUCT_STATUS, type MyProductListResponse } from "@/types/product";
 
 export const metadata: Metadata = { title: "Produk Saya - SobatKamera" };
 
@@ -33,6 +33,7 @@ const STATUS_TABS: { value?: MyProductStatus; label: string }[] = [
   { value: undefined, label: "Semua" },
   { value: "pending_verification", label: "Menunggu verifikasi" },
   { value: "published", label: "Tayang" },
+  { value: "rejected", label: "Ditolak" },
 ];
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -49,7 +50,9 @@ export default async function StoreProductsPage({
   const flash = singleParam(params.created)
     ? "Produk berhasil ditambahkan dan sedang menunggu verifikasi admin."
     : singleParam(params.updated)
-      ? "Perubahan produk berhasil disimpan."
+      ? singleParam(params.reverify)
+        ? "Perubahan disimpan. Karena nama, deskripsi, kategori, atau foto berubah, produk diverifikasi ulang oleh admin sebelum tayang lagi."
+        : "Perubahan produk berhasil disimpan."
       : null;
 
   const hrefFor = (next: { status?: MyProductStatus; page?: number }) => {
@@ -121,6 +124,7 @@ export default async function StoreProductsPage({
               const rentPrice = toNumber(product.harga_sewa_per_hari);
               const sellPrice = toNumber(product.harga_jual);
               const published = product.status === "published";
+              const statusInfo = PRODUCT_STATUS[product.status];
               return (
                 <li key={product.product_id} className="flex items-center gap-4 p-4">
                   <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-gray-400">
@@ -135,11 +139,19 @@ export default async function StoreProductsPage({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate font-semibold text-gray-900">{product.nama_kamera}</p>
-                      <StatusBadge
-                        label={published ? "Tayang" : "Menunggu verifikasi"}
-                        tone={published ? "green" : "amber"}
-                      />
+                      <StatusBadge label={statusInfo.label} tone={statusInfo.tone} />
                     </div>
+                    {product.status === "rejected" && product.rejection_reason && (
+                      <p className="mt-1 text-sm text-red-700">
+                        Alasan: {product.rejection_reason}{" "}
+                        <Link
+                          href={`/store/products/${product.product_id}/edit`}
+                          className="font-medium underline underline-offset-2"
+                        >
+                          Perbaiki
+                        </Link>
+                      </p>
+                    )}
                     <p className="mt-0.5 text-sm text-gray-500">
                       {getCategory(product.kategori)?.label ?? "Tanpa kategori"}
                     </p>

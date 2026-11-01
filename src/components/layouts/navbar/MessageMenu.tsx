@@ -21,7 +21,7 @@ const COMPLAINT_STATUS: Record<ComplaintStatus, { label: string; className: stri
 };
 
 const TAB_LINKS: Record<Tab, { title: string; href: string }> = {
-  chat: { title: "Chat dengan Penjual", href: "/chat" },
+  chat: { title: "Chat", href: "/chat" },
   komplain: { title: "Komplain Pesanan", href: "/complaints" },
   ulasan: { title: "Ulasan", href: "/reviews" },
 };
@@ -69,23 +69,23 @@ export default function MessageMenu({
       <div className="max-h-[60vh] overflow-y-auto md:max-h-96">
         {tab === "chat" &&
           (chats.length === 0 ? (
-            <MenuEmpty>Belum ada percakapan dengan penjual.</MenuEmpty>
+            <MenuEmpty>Belum ada percakapan.</MenuEmpty>
           ) : (
             <ul className="divide-y divide-gray-100">
               {chats.map((chat) => (
                 <li key={chat.id}>
                   <Link href={chat.href} className="flex gap-3 px-4 py-3 hover:bg-gray-50">
-                    <Initial name={chat.storeName} />
+                    <Initial name={chat.contactName} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-sm font-semibold">{chat.storeName}</span>
+                        <span className="truncate text-sm font-semibold">{chat.contactName}</span>
                         <span className="shrink-0 text-xs text-gray-400">
                           {formatRelativeTime(chat.updatedAt)}
                         </span>
                       </span>
-                      {chat.productName && (
+                      {chat.product && (
                         <span className="block truncate text-xs text-gray-500">
-                          {chat.productName}
+                          {chat.product.name}
                         </span>
                       )}
                       <span className="flex items-center justify-between gap-2">
@@ -94,6 +94,7 @@ export default function MessageMenu({
                             chat.unread ? "font-medium text-gray-900" : "text-gray-600"
                           }`}
                         >
+                          {chat.lastMessageMine && "Kamu: "}
                           {chat.lastMessage}
                         </span>
                         {chat.unread > 0 && (

@@ -7,6 +7,7 @@ import { Camera, ChevronRight, MapPin, Package, Star, Store } from "lucide-react
 import Header from "@/components/layouts/Header";
 import Footer from "@/components/layouts/Footer";
 import ProductActions, { type RentalRange } from "@/components/products/ProductActions";
+import ChatSellerButton from "@/components/products/ChatSellerButton";
 import { ApiError } from "@/lib/api";
 import { BUYER_LOCATION_COOKIE, parseBuyerLocation } from "@/lib/buyer-location";
 import { categoryHref, getCategory } from "@/lib/categories";
@@ -90,10 +91,23 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
             <span className="truncate text-gray-900">{product.nama_kamera}</span>
           </nav>
 
-          {product.status !== "published" && (
+          {/* Produk belum tayang hanya bisa dibuka pemiliknya & admin */}
+          {product.status === "pending_verification" && (
             <p className="mt-4 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
               Produk ini masih menunggu verifikasi admin dan belum terlihat oleh
               publik.
+            </p>
+          )}
+          {product.status === "rejected" && (
+            <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+              Produk ini ditolak admin dan tidak terlihat oleh publik
+              {product.rejection_reason ? `. Alasan: ${product.rejection_reason}` : "."}{" "}
+              <Link
+                href={`/store/products/${product.product_id}/edit`}
+                className="font-medium underline underline-offset-2"
+              >
+                Perbaiki produk
+              </Link>
             </p>
           )}
 
@@ -139,17 +153,20 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
                 )}
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-700">
-                <span className="flex items-center gap-1.5">
-                  <Store className="h-4 w-4" />
-                  {sellerName(product.owner)}
-                </span>
-                {locationLabel && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-700">
                   <span className="flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4" />
-                    {locationLabel}
+                    <Store className="h-4 w-4" />
+                    {sellerName(product.owner)}
                   </span>
-                )}
+                  {locationLabel && (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4" />
+                      {locationLabel}
+                    </span>
+                  )}
+                </div>
+                <ChatSellerButton productId={product.product_id} ownerId={product.owner_id} />
               </div>
 
               <div className="mt-6 space-y-2 border-y border-gray-200 py-5">

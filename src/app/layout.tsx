@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { NavbarDataProvider } from "@/contexts/NavbarDataContext";
+import QueryProvider from "@/components/providers/QueryProvider";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -42,7 +42,7 @@ export default function RootLayout({
               },
             }}
           />
-          <NavbarDataProvider>{children}</NavbarDataProvider>
+          <QueryProvider>{children}</QueryProvider>
         </AuthProvider>
       </body>
     </html>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CheckCheck, LoaderCircle, Trash2 } from "lucide-react";
 import { describeNotification } from "@/components/layouts/navbar/NotificationMenu";
-import { useNavbarData } from "@/contexts/NavbarDataContext";
+import { useNavbarData } from "@/lib/use-navbar-data";
 import { ApiError } from "@/lib/api";
 import { formatRelativeTime } from "@/lib/format";
 import type { NotificationItem } from "@/lib/navbar-data";

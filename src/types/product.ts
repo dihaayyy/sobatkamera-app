@@ -17,6 +17,18 @@ export type ProductCardData = {
   sellPrice?: number;
 };
 
+export type ProductStatus = "pending_verification" | "published" | "rejected";
+
+// Label & warna badge status verifikasi di dashboard toko & admin
+export const PRODUCT_STATUS: Record<
+  ProductStatus,
+  { label: string; tone: "amber" | "green" | "red" }
+> = {
+  pending_verification: { label: "Menunggu verifikasi", tone: "amber" },
+  published: { label: "Tayang", tone: "green" },
+  rejected: { label: "Ditolak", tone: "red" },
+};
+
 // Data mentah dari backend (GET /products, GET /products/:id)
 export type ApiReview = {
   review_id: string;
@@ -37,7 +49,8 @@ export type ApiProduct = {
   // Prisma Decimal dikirim sebagai string
   harga_sewa_per_hari: string | null;
   harga_jual: string | null;
-  status: "pending_verification" | "published";
+  status: ProductStatus;
+  rejection_reason: string | null; // Alasan penolakan terakhir; tetap ada saat produk diajukan ulang (menunggu verifikasi)
   created_at: string;
   updated_at: string;
   owner_id: string;

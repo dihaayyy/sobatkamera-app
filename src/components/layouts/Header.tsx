@@ -14,7 +14,7 @@ import {
   Search,
 } from "lucide-react";
 import { categories, categoryHref } from "@/lib/categories";
-import { useNavbarData } from "@/contexts/NavbarDataContext";
+import { useNavbarData } from "@/lib/use-navbar-data";
 import NavDropdown, { DotBadge } from "@/components/layouts/navbar/NavDropdown";
 import NotificationMenu from "@/components/layouts/navbar/NotificationMenu";
 import MessageMenu from "@/components/layouts/navbar/MessageMenu";

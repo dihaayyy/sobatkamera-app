@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavbarData } from "@/contexts/NavbarDataContext";
+import { useNavbarData } from "@/lib/use-navbar-data";
 import { ApiError } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 import { formatDistance } from "@/lib/buyer-location";

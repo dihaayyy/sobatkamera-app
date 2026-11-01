@@ -30,6 +30,10 @@ function notificationHref(item: ApiNotification) {
       return "/store/reviews";
     case "complaint_received":
       return "/store/complaints";
+    case "product_published":
+      return `/product/${item.product.product_id}`;
+    case "product_rejected":
+      return `/store/products/${item.product.product_id}/edit`;
     case "deposit_refunded":
       return item.rental_transaction_id ? `/orders/sewa/${item.rental_transaction_id}` : "/orders";
     default:
@@ -42,7 +46,7 @@ export function mapNotification(item: ApiNotification): NotificationItem {
     id: item.notification_id,
     type: item.type,
     productName: item.product.nama_kamera,
-    transaction: item.transaction_type,
+    transaction: item.transaction_type ?? undefined,
     status: item.order_status ?? undefined,
     deadline: item.deadline ?? undefined,
     amount: toNumber(item.amount),
@@ -55,12 +59,24 @@ export function mapNotification(item: ApiNotification): NotificationItem {
 }
 
 export function mapConversation(item: ApiConversation): ChatThread {
+  const other = item.other_user;
+  const otherIsSeller = other.user_id === item.seller_id;
+  const personName = other.fullname || other.name;
+
   return {
     id: item.conversation_id,
     sellerId: item.seller_id,
-    storeName: item.other_user.name,
-    productName: item.product?.nama_kamera,
+    contactName: otherIsSeller ? (other.store?.nama_toko ?? personName) : personName,
+    contactRole: otherIsSeller ? "penjual" : "pembeli",
+    product: item.product
+      ? {
+          id: item.product.product_id,
+          name: item.product.nama_kamera,
+          image: item.product.gambar ?? undefined,
+        }
+      : undefined,
     lastMessage: item.last_message?.content ?? "Belum ada pesan",
+    lastMessageMine: !!item.last_message && item.last_message.sender_id !== other.user_id,
     updatedAt: item.last_message?.created_at ?? item.last_message_at,
     unread: item.unread_count,
     href: `/chat?c=${item.conversation_id}`,

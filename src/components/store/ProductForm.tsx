@@ -179,8 +179,14 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
         await productService.create(buildPayload());
         router.push("/store/products?created=1");
       } else {
-        await productService.update(product.product_id, buildPayload(), product.updated_at);
-        router.push("/store/products?updated=1");
+        const updated = await productService.update(
+          product.product_id,
+          buildPayload(),
+          product.updated_at
+        );
+        const sentToReview =
+          product.status !== "pending_verification" && updated.status === "pending_verification";
+        router.push(`/store/products?updated=1${sentToReview ? "&reverify=1" : ""}`);
       }
       router.refresh();
     } catch (err) {
@@ -195,6 +201,31 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
 
   const imageUrl = form.gambar.trim();
   const showPreview = imageUrl && isHttpsUrl(imageUrl) && !imageFailed;
+
+  const reviewedFieldsChanged =
+    mode === "edit" &&
+    (
+      [
+        ["nama_kamera", form.nama_kamera.trim()],
+        ["kategori", form.kategori],
+        ["deskripsi", form.deskripsi.trim()],
+        ["gambar", imageUrl],
+      ] as const
+    ).some(([field, value]) => value !== "" && value !== (product[field] ?? ""));
+  const rejected = mode === "edit" && product.status === "rejected";
+  const willReverify =
+    mode === "edit" && product.status === "published" && reviewedFieldsChanged;
+
+  const submitNote =
+    mode === "create"
+      ? "Produk baru akan dicek admin dulu sebelum tampil di katalog."
+      : rejected
+        ? reviewedFieldsChanged
+          ? "Setelah disimpan, produk otomatis diajukan ulang ke admin."
+          : "Perbaiki nama, deskripsi, kategori, atau foto sesuai alasan penolakan, lalu simpan untuk mengajukan ulang."
+        : willReverify
+          ? "Nama, deskripsi, kategori, atau foto berubah: setelah disimpan, produk turun dari katalog sampai admin memverifikasinya lagi."
+          : "Perubahan harga & stok langsung berlaku tanpa verifikasi ulang.";
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -307,13 +338,19 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
         </div>
 
         <div className="rounded-2xl border border-gray-200 bg-white p-5">
-          <p className="mb-4 text-sm text-gray-600">
-            {mode === "create"
-              ? "Produk baru akan dicek admin dulu sebelum tampil di katalog."
-              : "Perubahan langsung tersimpan untuk produk ini."}
+          <p
+            className={`mb-4 text-sm ${
+              willReverify ? "rounded-lg bg-amber-50 px-3 py-2 text-amber-900" : "text-gray-600"
+            }`}
+          >
+            {submitNote}
           </p>
           <SubmitButton loading={isSaving} loadingText="Menyimpan...">
-            {mode === "create" ? "Tambah Produk" : "Simpan Perubahan"}
+            {mode === "create"
+              ? "Tambah Produk"
+              : rejected && reviewedFieldsChanged
+                ? "Simpan & Ajukan Ulang"
+                : "Simpan Perubahan"}
           </SubmitButton>
         </div>
       </div>

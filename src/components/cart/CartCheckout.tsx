@@ -15,7 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { EmptyState } from "@/components/store/StoreUI";
-import { useNavbarData } from "@/contexts/NavbarDataContext";
+import { useNavbarData } from "@/lib/use-navbar-data";
 import { ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";

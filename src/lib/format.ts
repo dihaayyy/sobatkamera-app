@@ -16,6 +16,18 @@ export const formatDateTime = (value: string) =>
     timeStyle: "short",
   }).format(new Date(value));
 
+export const formatTime = (value: string) =>
+  new Intl.DateTimeFormat("id-ID", { timeStyle: "short" }).format(new Date(value));
+
+export function formatDayLabel(value: string, now = new Date()) {
+  const date = new Date(value);
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((startOfDay(now) - startOfDay(date)) / DAY_MS);
+  if (diffDays === 0) return "Hari ini";
+  if (diffDays === 1) return "Kemarin";
+  return new Intl.DateTimeFormat("id-ID", { dateStyle: "long" }).format(date);
+}
+
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 

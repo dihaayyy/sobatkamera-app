@@ -8,9 +8,10 @@ import {
   type ProductCardData,
   type ProductInput,
   type ProductListResponse,
+  type ProductStatus,
 } from "@/types/product";
 
-export type MyProductStatus = "pending_verification" | "published";
+export type MyProductStatus = ProductStatus;
 
 export type ProductQuery = {
   page?: number;
