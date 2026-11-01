@@ -13,7 +13,8 @@ export type ApiNotificationType =
   | "order"
   | "rental_deadline"
   | "payment_deadline"
-  | "payment_expired";
+  | "payment_expired"
+  | "deposit_refunded";
 
 export type ApiFulfillmentStatus = "diproses" | "siap_diambil" | "diantar" | "sampai";
 
@@ -93,7 +94,11 @@ export type ApiCartItem = {
   price: number;
   subtotal: number;
   is_available: boolean;
-  product: ApiShopProduct;
+  product: ApiShopProduct & {
+    owner: ApiUserSummary & {
+      store: { nama_toko: string; kota: string } | null;
+    };
+  };
 };
 
 // POST /cart (produk & mode yang sama akan diperbarui, bukan diduplikasi)
@@ -138,4 +143,5 @@ export type ApiNavbarSummary = {
   wishlist: ApiWishlist | null;
   wishlist_ids: string[] | null;
   store: ApiStore | null; // Kalau null berarti user belum mengaktifkan toko
+  active_orders: { rentals: number; sales: number; total: number } | null;
 };

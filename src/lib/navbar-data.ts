@@ -19,7 +19,8 @@ export type NotificationType =
   | "order"
   | "rental_deadline"
   | "payment_deadline"
-  | "payment_expired"; // pesanan dibatalkan otomatis karena lewat tenggat pembayaran
+  | "payment_expired" // pesanan dibatalkan otomatis karena lewat tenggat pembayaran
+  | "deposit_refunded";
 
 export type NotificationItem = {
   id: string;
@@ -100,6 +101,7 @@ export type NavbarData = {
   wishlistIds: string[];
   // undefined = belum dimuat, null = belum mengaktifkan toko
   store: ApiStore | null | undefined;
+  activeOrders: { rentals: number; sales: number; total: number };
 };
 
 export const EMPTY_NAVBAR_DATA: NavbarData = {
@@ -112,6 +114,7 @@ export const EMPTY_NAVBAR_DATA: NavbarData = {
   wishlist: [],
   wishlistIds: [],
   store: undefined,
+  activeOrders: { rentals: 0, sales: 0, total: 0 },
 };
 
 // Ambil semua data dropdown dalam satu request (GET /me/summary).
@@ -142,6 +145,9 @@ export async function fetchNavbarData(token: string): Promise<Partial<NavbarData
   }
   if (summary.wishlist_ids) {
     result.wishlistIds = summary.wishlist_ids;
+  }
+  if (summary.active_orders) {
+    result.activeOrders = summary.active_orders;
   }
   // Selalu ditimpa: null di sini berarti toko memang belum aktif
   result.store = summary.store;

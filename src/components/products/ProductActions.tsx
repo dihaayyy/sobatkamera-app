@@ -17,6 +17,7 @@ import { ApiError } from "@/lib/api";
 import { formatDistance } from "@/lib/buyer-location";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { loginHrefForCurrentPage } from "@/lib/redirect";
+import { DEPOSIT_RATE, addDays, toDateInput } from "@/lib/rental";
 import { useBuyerLocation } from "@/lib/use-buyer-location";
 import {
   PAYMENT_METHODS,
@@ -88,20 +89,7 @@ function RentalRangeNotice({ range }: { range: RentalRange }) {
   );
 }
 
-// Sama dengan default backend: deposit 30% dari total sewa
-const DEPOSIT_RATE = 0.3;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const toDateInput = (date: Date) => {
-  const offset = date.getTimezoneOffset() * 60 * 1000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
-};
-
-const addDays = (value: string, days: number) => {
-  const date = new Date(`${value}T00:00:00`);
-  date.setDate(date.getDate() + days);
-  return toDateInput(date);
-};
 
 // Bayar di tempat tidak punya tenggat; selain itu backend memberi batas waktu bayar
 const paymentNote = (deadline: string | null) =>
@@ -154,9 +142,15 @@ export default function ProductActions({
     const diff =
       new Date(`${endDate}T00:00:00`).getTime() -
       new Date(`${startDate}T00:00:00`).getTime();
-    return Math.max(0, Math.round(diff / DAY_MS));
+    return Number.isNaN(diff) ? 0 : Math.max(0, Math.round(diff / DAY_MS));
   }, [startDate, endDate]);
   const rentalTotal = (rentPricePerDay ?? 0) * rentalDays;
+
+  const rentalDateError = () => {
+    if (!startDate || !endDate) return "Lengkapi tanggal mulai dan selesai sewa.";
+    if (rentalDays < 1) return "Tanggal selesai harus setelah tanggal mulai.";
+    return null;
+  };
 
   if (!canRent && !canBuy) {
     return (
@@ -188,8 +182,9 @@ export default function ProductActions({
       router.push(loginHrefForCurrentPage());
       return;
     }
-    if (mode === "sewa" && rentalDays < 1) {
-      setError("Tanggal selesai harus setelah tanggal mulai.");
+    const dateError = mode === "sewa" ? rentalDateError() : null;
+    if (dateError) {
+      setError(dateError);
       return;
     }
 
@@ -239,8 +234,9 @@ export default function ProductActions({
       return;
     }
 
-    if (mode === "sewa" && rentalDays < 1) {
-      setError("Tanggal selesai harus setelah tanggal mulai.");
+    const dateError = mode === "sewa" ? rentalDateError() : null;
+    if (dateError) {
+      setError(dateError);
       return;
     }
     if (mode === "beli" && address.trim().length < 10) {

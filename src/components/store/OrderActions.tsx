@@ -16,6 +16,8 @@ type OrderActionsProps = {
   id: string;
   status: TransactionStatus;
   fulfillment: FulfillmentStatus;
+  paid: boolean;
+  payOnDelivery: boolean;
   // Khusus sewa
   hasDeposit?: boolean;
   depositStatus?: DepositStatus;
@@ -30,13 +32,14 @@ type Action = {
   run: () => Promise<unknown>;
 };
 
-// Tombol aksi penjual. Backend belum membatasi urutan status,
-// jadi di sini hanya ditampilkan langkah berikutnya yang masuk akal.
+// Tombol aksi penjual.
 function nextActions({
   type,
   id,
   status,
   fulfillment,
+  paid,
+  payOnDelivery,
   hasDeposit,
   depositStatus,
 }: OrderActionsProps): Action[] {
@@ -44,9 +47,23 @@ function nextActions({
   const setFulfillment = (next: FulfillmentStatus) => () => sellerService.setFulfillment(type, id, next);
   const actions: Action[] = [];
 
+  const confirmPayment: Action = {
+    key: "paid",
+    label: "Konfirmasi Pembayaran",
+    primary: true,
+    confirm:
+      type === "sewa"
+        ? "Pastikan biaya sewa dan deposit sudah kamu terima. Tandai sudah dibayar?"
+        : "Pastikan pembayaran sudah kamu terima. Tandai sudah dibayar?",
+    run: () => sellerService.markPaid(type, id),
+  };
+
   if (status === "pending") {
+    const mustPayFirst = !paid && !payOnDelivery;
     actions.push(
-      { key: "accept", label: "Terima Pesanan", primary: true, run: setStatus("confirmed") },
+      mustPayFirst
+        ? confirmPayment
+        : { key: "accept", label: "Terima Pesanan", primary: true, run: setStatus("confirmed") },
       {
         key: "reject",
         label: "Tolak",
@@ -58,7 +75,9 @@ function nextActions({
   }
 
   if (status === "confirmed") {
-    if (fulfillment === "diproses") {
+    if (!paid && (!payOnDelivery || fulfillment === "sampai")) {
+      actions.push(confirmPayment);
+    } else if (fulfillment === "diproses") {
       // Sewa biasanya diambil di toko, pembelian biasanya dikirim
       const pickup: Action = {
         key: "pickup",

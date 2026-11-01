@@ -256,6 +256,8 @@ export default async function StoreOrdersPage({
                     id={order.id}
                     status={order.status}
                     fulfillment={order.fulfillment}
+                    paid={Boolean(order.paidAt)}
+                    payOnDelivery={order.paymentDeadline === null}
                     hasDeposit={Boolean(order.deposit)}
                     depositStatus={order.deposit?.status}
                   />

@@ -60,6 +60,12 @@ export const sellerService = {
       { method: "PUT", body: { fulfillment_status } }
     ),
 
+  markPaid: (type: "sewa" | "beli", id: string) =>
+    apiFetch<unknown>(
+      `/${type === "sewa" ? "rentals" : "sales"}/${encodeURIComponent(id)}/payment`,
+      { method: "PUT" }
+    ),
+
   setDepositStatus: (id: string, deposit_status: DepositStatus) =>
     apiFetch<unknown>(`/rentals/${encodeURIComponent(id)}/deposit-status`, {
       method: "PUT",

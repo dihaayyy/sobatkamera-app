@@ -19,7 +19,7 @@ import type {
 const toNumber = (value: string | null) =>
   value === null ? undefined : Number(value);
 
-// Kode pesanan pendek untuk ditampilkan, contoh: "SK-4F9A2C"
+// Kode pesanan pendek
 export const orderCode = (transactionId: string) =>
   `SK-${transactionId.slice(-6).toUpperCase()}`;
 
@@ -34,7 +34,10 @@ export function mapNotification(item: ApiNotification): NotificationItem {
     amount: toNumber(item.amount),
     createdAt: item.created_at,
     read: item.is_read,
-    href: "/orders",
+    href:
+      item.type === "deposit_refunded" && item.rental_transaction_id
+        ? `/orders/sewa/${item.rental_transaction_id}`
+        : "/orders",
   };
 }
 
@@ -87,7 +90,7 @@ export function mapCartItem(item: ApiCartItem): CartItem {
   return {
     id: item.cart_item_id,
     productName: item.product.nama_kamera,
-    storeName: item.product.owner.name,
+    storeName: item.product.owner.store?.nama_toko ?? item.product.owner.name,
     mode: item.mode,
     price: item.price,
     days: item.rental_days ?? undefined,

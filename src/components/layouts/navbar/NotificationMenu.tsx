@@ -50,6 +50,15 @@ function describe(item: NotificationItem) {
     };
   }
 
+  if (item.type === "deposit_refunded") {
+    return {
+      icon: Wallet,
+      iconClass: "bg-green-100 text-green-700",
+      title: `Deposit ${item.amount ? formatRupiah(item.amount) + " " : ""}sudah dikembalikan`,
+      detail: null,
+    };
+  }
+
   if (item.type === "order" && item.status) {
     const status = ORDER_STATUS[item.status];
     return {

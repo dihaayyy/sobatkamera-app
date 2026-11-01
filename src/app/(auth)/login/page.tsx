@@ -32,6 +32,7 @@ function LoginForm() {
 
   // Check for verification success message
   const isVerified = searchParams?.get("verified") === "true";
+  const isPasswordReset = searchParams?.get("reset") === "true";
   // Halaman tujuan setelah login (dikirim middleware, contoh: /login?redirect=/orders)
   const redirectTo = safeRedirectPath(searchParams?.get("redirect"));
 
@@ -81,6 +82,12 @@ function LoginForm() {
       {isVerified && (
         <FormAlert variant="success">
           Email berhasil diverifikasi! Silakan masuk dengan akunmu.
+        </FormAlert>
+      )}
+
+      {isPasswordReset && (
+        <FormAlert variant="success">
+          Password berhasil diganti! Silakan masuk dengan password baru.
         </FormAlert>
       )}
 

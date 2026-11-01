@@ -3,45 +3,55 @@ import type {
   FulfillmentStatus,
   TransactionStatus,
 } from "@/services/transaction.service";
+import type { DepositStatus } from "@/types/seller";
 
 type OrderProgressProps = {
   type: "sewa" | "beli";
   status: Exclude<TransactionStatus, "cancelled">;
   fulfillment: FulfillmentStatus;
+  depositStatus?: DepositStatus;
 };
 
 // Urutan langkah pesanan dari sudut pandang pembeli
-function stepsFor({ type, fulfillment }: Omit<OrderProgressProps, "status">) {
+function stepsFor({ type, fulfillment, depositStatus }: Omit<OrderProgressProps, "status">) {
   const handover = fulfillment === "diantar" ? "Diantar" : "Siap diambil";
-  return [
+  const steps = [
     "Dipesan",
     "Dikonfirmasi toko",
     handover,
     "Diterima",
-    type === "sewa" ? "Dikembalikan" : "Selesai",
+    type === "sewa" ? "Barang kembali" : "Selesai",
   ];
+  if (type === "sewa" && depositStatus) steps.push("Deposit dikembalikan");
+  return steps;
 }
 
-// Indeks langkah yang sedang berjalan
-function currentStep({ status, fulfillment }: Omit<OrderProgressProps, "type">) {
+// Indeks langkah yang sedang berjalan; steps.length = semua langkah selesai
+function currentStep(
+  { status, fulfillment, depositStatus }: Omit<OrderProgressProps, "type">,
+  stepCount: number
+) {
   if (status === "pending") return 0;
+  if (status === "completed") {
+    // Barang sudah kembali; langkah deposit masih berjalan sampai toko mengembalikannya
+    return depositStatus && depositStatus !== "refunded" ? 5 : stepCount;
+  }
   if (fulfillment === "diproses") return 1;
-  // Jika lolos dari 0 dan 1, tapi belum sampai ke 3 dan 4, 
+  // Jika lolos dari 0 dan 1, tapi belum sampai ke 3 dan 4,
   // Maka otomatis statusnya adalah siap diambil / diantar.
   if (fulfillment === "sampai") return 3;
-  if (status === "completed") return 4;
   return 2; // siap_diambil / diantar
 }
 
 export default function OrderProgress(props: OrderProgressProps) {
   const steps = stepsFor(props);
-  const current = currentStep(props);
+  const current = currentStep(props, steps.length);
 
   return (
     <ol className="flex items-start" aria-label="Progres pesanan">
       {steps.map((label, index) => {
-        const done = index < current || props.status === "completed";
-        const active = index === current && props.status !== "completed";
+        const done = index < current;
+        const active = index === current;
         return (
           <li
             key={label}

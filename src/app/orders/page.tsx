@@ -28,9 +28,9 @@ import { ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
 import {
-  DEPOSIT_LABEL,
   ORDER_STATUS_BADGE,
   amountDue,
+  depositLabel,
   fromPurchase,
   fromRental,
   nextStepText,
@@ -241,6 +241,7 @@ export default async function MyOrdersPage({
                             type={order.type}
                             status={order.status}
                             fulfillment={order.fulfillment}
+                            depositStatus={order.deposit?.status}
                           />
                           {nextStep && (
                             <p className="mt-4 flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
@@ -266,7 +267,7 @@ export default async function MyOrdersPage({
                             <dt>
                               Deposit{" "}
                               <span className="text-gray-400">
-                                ({DEPOSIT_LABEL[order.deposit.status]})
+                                ({depositLabel(order)})
                               </span>
                             </dt>
                             <dd className="shrink-0">{formatRupiah(order.deposit.amount)}</dd>

@@ -24,9 +24,9 @@ import { ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
 import {
-  DEPOSIT_LABEL,
   ORDER_STATUS_BADGE,
   amountDue,
+  depositLabel,
   fromPurchase,
   fromRental,
   nextStepText,
@@ -173,7 +173,12 @@ export default async function OrderDetailPage({ params }: PageProps) {
 
             {order.status !== "cancelled" ? (
               <div className="mt-6">
-                <OrderProgress type={order.type} status={order.status} fulfillment={order.fulfillment} />
+                <OrderProgress
+                  type={order.type}
+                  status={order.status}
+                  fulfillment={order.fulfillment}
+                  depositStatus={order.deposit?.status}
+                />
                 {nextStep && (
                   <p className="mt-4 flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
@@ -212,7 +217,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
                     <dt>
                       Deposit
                       <span className="block text-xs text-gray-400">
-                        {DEPOSIT_LABEL[order.deposit.status]}
+                        {depositLabel(order)}
                       </span>
                     </dt>
                     <dd className="shrink-0">{formatRupiah(order.deposit.amount)}</dd>

@@ -80,6 +80,7 @@ export default function StoreNav({
     notifications,
     unreadNotificationCount,
     chats,
+    activeOrders,
     markNotificationRead,
     markAllNotificationsRead,
   } = useNavbarData();
@@ -158,7 +159,13 @@ export default function StoreNav({
           </NavDropdown>
 
           <div className="ml-1">
-            <AccountMenu user={user} store={store} onLogout={handleLogout} compact />
+            <AccountMenu
+              user={user}
+              store={store}
+              activeOrders={activeOrders}
+              onLogout={handleLogout}
+              compact
+            />
           </div>
         </div>
       </div>

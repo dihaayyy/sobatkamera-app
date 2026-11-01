@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
 import {
   PAYMENT_METHODS,
@@ -26,6 +26,13 @@ export const DEPOSIT_LABEL: Record<DepositStatus, string> = {
   paid: "ditahan toko, dikembalikan setelah barang kembali",
   refunded: "sudah dikembalikan",
 };
+
+export const depositLabel = (order: Pick<Order, "status" | "deposit">) =>
+  order.deposit
+    ? order.status === "completed" && order.deposit.status === "paid"
+      ? "menunggu dikembalikan toko"
+      : DEPOSIT_LABEL[order.deposit.status]
+    : "";
 
 export type Order = {
   type: "sewa" | "beli";
@@ -116,6 +123,9 @@ export function paymentInfo(order: Order, now: number): { text: string; warning?
 export function nextStepText(order: Order) {
   const store = order.product.owner.store;
   if (order.status === "pending") return "Menunggu toko mengonfirmasi pesananmu.";
+  if (order.status === "completed" && order.deposit?.status === "paid") {
+    return `Barang sudah kembali. Toko sedang memproses pengembalian deposit ${formatRupiah(order.deposit.amount)}.`;
+  }
   if (order.status !== "confirmed") return null;
 
   switch (order.fulfillment) {

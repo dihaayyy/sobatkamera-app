@@ -20,6 +20,12 @@ export interface RequestOtpRequest {
   email: string;
 }
 
+export interface ResetPasswordRequest {
+  email: string;
+  otp: string;
+  new_password: string;
+}
+
 export interface ApiResponse<T = unknown> {
   status: boolean;
   message: string;
@@ -86,7 +92,15 @@ class AuthService {
     return this.makeRequest('/auth/request-otp', 'POST', requestData);
   }
 
-  // Cabut token di backend. Dibatasi 3 detik supaya tombol logout tidak menggantung.
+  async forgotPassword(email: string): Promise<ApiResponse> {
+    return this.makeRequest('/auth/forgot-password', 'POST', { email });
+  }
+
+  async resetPassword(data: ResetPasswordRequest): Promise<ApiResponse> {
+    return this.makeRequest('/auth/reset-password', 'POST', data);
+  }
+
+  // Cabut token di backend.
   async logout(token: string): Promise<void> {
     await fetch(`${API_BASE_URL}/auth/logout`, {
       method: 'POST',

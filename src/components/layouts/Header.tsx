@@ -15,13 +15,14 @@ import {
 } from "lucide-react";
 import { categories, categoryHref } from "@/lib/categories";
 import { useNavbarData } from "@/contexts/NavbarDataContext";
-import NavDropdown from "@/components/layouts/navbar/NavDropdown";
+import NavDropdown, { DotBadge } from "@/components/layouts/navbar/NavDropdown";
 import NotificationMenu from "@/components/layouts/navbar/NotificationMenu";
 import MessageMenu from "@/components/layouts/navbar/MessageMenu";
 import CartMenu from "@/components/layouts/navbar/CartMenu";
 import WishlistMenu from "@/components/layouts/navbar/WishlistMenu";
 import AccountMenu, {
   Avatar,
+  LinkCount,
   visibleAccountLinks,
 } from "@/components/layouts/navbar/AccountMenu";
 
@@ -56,6 +57,7 @@ export default function Header() {
     wishlist,
     wishlistIds,
     store,
+    activeOrders,
     markNotificationRead,
     markAllNotificationsRead,
     removeCartItem,
@@ -196,7 +198,12 @@ export default function Header() {
               <>
                 {userMenus}
                 <div className="ml-2">
-                  <AccountMenu user={user} store={store} onLogout={handleLogout} />
+                  <AccountMenu
+                    user={user}
+                    store={store}
+                    activeOrders={activeOrders}
+                    onLogout={handleLogout}
+                  />
                 </div>
               </>
             ) : (
@@ -225,15 +232,16 @@ export default function Header() {
             {isAuthenticated ? userMenus : guestLinks}
             <button
               onClick={toggleMobileMenu}
-              aria-label="Menu"
+              aria-label={`Menu${isAuthenticated && activeOrders.total ? `, ${activeOrders.total} pesanan berjalan` : ""}`}
               aria-expanded={isMobileMenuOpen}
-              className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-900 transition-colors hover:bg-gray-100"
+              className="relative flex h-10 w-10 items-center justify-center rounded-lg text-gray-900 transition-colors hover:bg-gray-100"
             >
               {isMobileMenuOpen ? (
                 <X className="w-6 h-6" />
               ) : (
                 <Menu className="w-6 h-6" />
               )}
+              <DotBadge show={isAuthenticated && !isMobileMenuOpen && activeOrders.total > 0} />
             </button>
           </div>
         </div>
@@ -261,17 +269,20 @@ export default function Header() {
                     </div>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-                    {visibleAccountLinks(user, store).map(({ href, label, icon: Icon }) => (
-                      <Link
-                        key={href}
-                        href={href}
-                        className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                      >
-                        <Icon className="w-4 h-4 shrink-0" />
-                        {label}
-                      </Link>
-                    ))}
+                    {visibleAccountLinks(user, store, activeOrders).map(
+                      ({ href, label, icon: Icon, count }) => (
+                        <Link
+                          key={label}
+                          href={href}
+                          className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+                          onClick={() => setIsMobileMenuOpen(false)}
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          {label}
+                          <LinkCount count={count} />
+                        </Link>
+                      )
+                    )}
                   </div>
                 </div>
               )}
