@@ -134,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authService.removeCookie('user_data');
 
     // Redirect to login
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = '/login';
   }, [token]);
 

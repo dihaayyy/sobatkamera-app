@@ -101,6 +101,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
 
   const badge = ORDER_STATUS_BADGE[order.status];
   const store = order.product.owner.store;
+  // eslint-disable-next-line react-hooks/purity
   const payment = paymentInfo(order, Date.now());
   const nextStep = nextStepText(order);
   const waHref = whatsappHref(order);

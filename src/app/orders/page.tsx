@@ -101,6 +101,7 @@ export default async function MyOrdersPage({
     errorMessage = error instanceof ApiError ? error.message : "Gagal memuat pesanan.";
   }
 
+  // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
 
   return (

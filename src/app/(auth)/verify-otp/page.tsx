@@ -2,18 +2,16 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CircleCheck, LoaderCircle, Mail, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  CircleCheck,
+  LoaderCircle,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  AuthLayout,
-  AuthLoading,
-  TextLink,
-} from "@/components/auth/AuthUI";
-import {
-  FormAlert,
-  FormField,
-  SubmitButton,
-} from "@/components/ui/form-field";
+import { AuthLayout, AuthLoading, TextLink } from "@/components/auth/AuthUI";
+import { FormAlert, FormField, SubmitButton } from "@/components/ui/form-field";
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -44,15 +42,8 @@ function VerifyOtpForm() {
     return () => clearTimeout(timer);
   }, [countdown]);
 
-  const handleOtpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH);
-    setOtp(value);
-    if (error) setError("");
-  };
-
-  // Dipanggil dari <form onSubmit> (dengan event) maupun auto-submit (tanpa event)
-  const handleSubmit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
+  // Kode dikirim sebagai argumen, karena saat auto-submit state `otp` belum ter-update
+  const submitOtp = async (code: string) => {
     if (isLoading) return; // cegah kirim dua kali
 
     if (!email) {
@@ -60,7 +51,7 @@ function VerifyOtpForm() {
       return;
     }
 
-    if (otp.length !== OTP_LENGTH) {
+    if (code.length !== OTP_LENGTH) {
       setError(`Kode OTP harus ${OTP_LENGTH} digit`);
       return;
     }
@@ -69,7 +60,7 @@ function VerifyOtpForm() {
     setError("");
 
     try {
-      await verifyOtp(email, otp);
+      await verifyOtp(email, code);
       setIsVerified(true);
 
       // Redirect to login after 2 seconds
@@ -85,6 +76,19 @@ function VerifyOtpForm() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitOtp(otp);
+  };
+
+  // Auto-submit begitu digit terakhir diketik atau kode di-paste
+  const handleOtpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH);
+    setOtp(value);
+    if (error) setError("");
+    if (value.length === OTP_LENGTH && email) void submitOtp(value);
   };
 
   const handleResendOtp = async () => {
@@ -113,13 +117,6 @@ function VerifyOtpForm() {
     }
   };
 
-  // Auto-submit when OTP is complete
-  useEffect(() => {
-    if (otp.length === OTP_LENGTH && email) {
-      handleSubmit();
-    }
-  }, [otp]);
-
   if (isVerified) {
     return (
       <AuthLayout
@@ -143,7 +140,10 @@ function VerifyOtpForm() {
         emailFromParams ? (
           <>
             Masukkan {OTP_LENGTH} digit kode yang dikirim ke{" "}
-            <span className="font-semibold text-gray-900">{emailFromParams}</span>.
+            <span className="font-semibold text-gray-900">
+              {emailFromParams}
+            </span>
+            .
           </>
         ) : (
           `Masukkan email dan ${OTP_LENGTH} digit kode yang dikirim ke email kamu.`
@@ -174,7 +174,10 @@ function VerifyOtpForm() {
         )}
 
         <div>
-          <label htmlFor="otp" className="mb-1.5 block text-sm font-medium text-gray-900">
+          <label
+            htmlFor="otp"
+            className="mb-1.5 block text-sm font-medium text-gray-900"
+          >
             Kode verifikasi
           </label>
           <input
