@@ -161,12 +161,20 @@ export default async function StoreOverviewPage() {
             </p>
             {store.deskripsi && <p className="mt-3 max-w-2xl text-sm text-gray-700">{store.deskripsi}</p>}
           </div>
-          <Link
-            href="/store/settings"
-            className="inline-flex h-10 items-center rounded-xl border border-gray-300 px-4 text-sm font-medium text-gray-900 hover:border-gray-900"
-          >
-            Ubah data toko
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/toko/${encodeURIComponent(store.slug)}`}
+              className="inline-flex h-10 items-center rounded-xl border border-gray-300 px-4 text-sm font-medium text-gray-900 hover:border-gray-900"
+            >
+              Lihat halaman toko
+            </Link>
+            <Link
+              href="/store/settings"
+              className="inline-flex h-10 items-center rounded-xl border border-gray-300 px-4 text-sm font-medium text-gray-900 hover:border-gray-900"
+            >
+              Ubah data toko
+            </Link>
+          </div>
         </div>
       </section>
     </>

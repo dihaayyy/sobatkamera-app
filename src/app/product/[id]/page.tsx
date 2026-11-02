@@ -156,10 +156,20 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-700">
-                  <span className="flex items-center gap-1.5">
-                    <Store className="h-4 w-4" />
-                    {sellerName(product.owner)}
-                  </span>
+                  {store ? (
+                    <Link
+                      href={`/toko/${encodeURIComponent(store.slug)}`}
+                      className="flex items-center gap-1.5 font-medium hover:underline"
+                    >
+                      <Store className="h-4 w-4" />
+                      {sellerName(product.owner)}
+                    </Link>
+                  ) : (
+                    <span className="flex items-center gap-1.5">
+                      <Store className="h-4 w-4" />
+                      {sellerName(product.owner)}
+                    </span>
+                  )}
                   {locationLabel && (
                     <span className="flex items-center gap-1.5">
                       <MapPin className="h-4 w-4" />

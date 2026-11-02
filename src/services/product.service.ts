@@ -24,6 +24,7 @@ export type ProductQuery = {
   max_price_sewa?: number;
   min_price_jual?: number;
   max_price_jual?: number;
+  owner_id?: string; // produk satu toko (halaman /toko/[slug])
   // Lokasi pembeli: hasil diurutkan dari toko terdekat
   lat?: number;
   lng?: number;

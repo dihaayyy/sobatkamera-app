@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Camera,
   Check,
@@ -43,10 +43,12 @@ export default function ProductCard({
   const [isAdding, setIsAdding] = useState(false);
   const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cartMenuOpen, setCartMenuOpen] = useState(false);
+
+  const cartMenuRef = useRef<HTMLDivElement>(null);
   const inWishlist = wishlistIds.includes(product.id);
   const detailHref = `/product/${product.id}`;
   const hasRentPrice = product.rentPricePerDay !== undefined;
-  // Toko terlalu jauh dari pembeli: harga sewa tetap tampil, tapi tidak bisa disewa
   const canRent = hasRentPrice && !product.outOfRentalRange;
   const canBuy = product.sellPrice !== undefined;
 
@@ -62,19 +64,31 @@ export default function ProductCard({
     return () => clearTimeout(timer);
   }, [justAdded, error]);
 
-  // Dari kartu langsung: sewa 1 hari kalau bisa disewa, selain itu beli.
-  // Lama sewa bisa diubah di halaman produk.
-  const handleAddToCart = async () => {
-    if (!isAuthenticated) {
-      router.push(loginHrefForCurrentPage());
-      return;
-    }
+  useEffect(() => {
+    if (!cartMenuOpen) return;
+    const handleClick = (event: MouseEvent) => {
+      if (!cartMenuRef.current?.contains(event.target as Node)) {
+        setCartMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setCartMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [cartMenuOpen]);
 
+  const addWithMode = async (mode: "sewa" | "beli") => {
+    setCartMenuOpen(false);
     setIsAdding(true);
     setError(null);
     try {
       await addToCart(
-        canRent
+        mode === "sewa"
           ? { product_id: product.id, mode: "sewa", rental_days: 1 }
           : { product_id: product.id, mode: "beli" },
       );
@@ -88,6 +102,18 @@ export default function ProductCard({
     } finally {
       setIsAdding(false);
     }
+  };
+
+  const handleAddToCart = () => {
+    if (!isAuthenticated) {
+      router.push(loginHrefForCurrentPage());
+      return;
+    }
+    if (canRent && canBuy) {
+      setCartMenuOpen((open) => !open);
+      return;
+    }
+    void addWithMode(canRent ? "sewa" : "beli");
   };
 
   const handleToggleWishlist = async () => {
@@ -267,26 +293,60 @@ export default function ProductCard({
           </div>
 
           <div className="mt-4 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              disabled={isAdding || (!canRent && !canBuy)}
-              aria-label={`Tambahkan ${product.name} ke keranjang`}
-              title="Tambahkan ke keranjang"
-              className={`${actionBase} w-9 shrink-0 border disabled:opacity-60 ${
-                justAdded
-                  ? "border-green-600 bg-green-600 text-white"
-                  : "border-gray-900 bg-white text-gray-900 hover:bg-gray-100"
-              }`}
-            >
-              {isAdding ? (
-                <LoaderCircle className="h-4 w-4 animate-spin" />
-              ) : justAdded ? (
-                <Check className="h-4 w-4" />
-              ) : (
-                <ShoppingCart className="h-4 w-4" />
+            <div ref={cartMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={isAdding || (!canRent && !canBuy)}
+                aria-label={`Tambahkan ${product.name} ke keranjang`}
+                aria-haspopup={canRent && canBuy ? "menu" : undefined}
+                aria-expanded={canRent && canBuy ? cartMenuOpen : undefined}
+                title="Tambahkan ke keranjang"
+                className={`${actionBase} w-9 border disabled:opacity-60 ${
+                  justAdded
+                    ? "border-green-600 bg-green-600 text-white"
+                    : "border-gray-900 bg-white text-gray-900 hover:bg-gray-100"
+                }`}
+              >
+                {isAdding ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                ) : justAdded ? (
+                  <Check className="h-4 w-4" />
+                ) : (
+                  <ShoppingCart className="h-4 w-4" />
+                )}
+              </button>
+
+              {cartMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute bottom-full left-0 z-20 mb-2 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => addWithMode("sewa")}
+                    className="block w-full px-3 py-2 text-left text-sm text-gray-900 hover:bg-gray-100"
+                  >
+                    Sewa 1 hari
+                    <span className="block text-xs text-gray-500">
+                      {formatRupiah(product.rentPricePerDay!)}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => addWithMode("beli")}
+                    className="block w-full px-3 py-2 text-left text-sm text-gray-900 hover:bg-gray-100"
+                  >
+                    Beli
+                    <span className="block text-xs text-gray-500">
+                      {formatRupiah(product.sellPrice!)}
+                    </span>
+                  </button>
+                </div>
               )}
-            </button>
+            </div>
 
             <Link
               href={`${detailHref}?mode=sewa`}

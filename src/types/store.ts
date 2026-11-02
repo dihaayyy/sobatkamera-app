@@ -24,6 +24,20 @@ export type ApiStoreSummary = Pick<
   "nama_toko" | "slug" | "provinsi" | "kota" | "latitude" | "longitude" | "radius_sewa_km"
 >;
 
+// GET /stores/:slug (halaman toko publik).
+export type ApiPublicStore = ApiStoreSummary &
+  Pick<ApiStore, "deskripsi" | "activated_at"> & {
+    owner: { user_id: string; name: string; fullname: string | null };
+    jarak_km: number | null;
+    dalam_jangkauan_sewa: boolean | null;
+    stats: {
+      products: number;
+      reviews: number;
+      rating: number | null; // rata-rata dari semua ulasan produk toko
+      completed_orders: number;
+    };
+  };
+
 export type StoreInput = {
   nama_toko: string;
   provinsi: string;

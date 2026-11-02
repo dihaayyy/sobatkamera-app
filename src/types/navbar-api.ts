@@ -114,7 +114,7 @@ export type ApiCartItem = {
   } | null;
   product: ApiShopProduct & {
     owner: ApiUserSummary & {
-      store: { nama_toko: string; kota: string } | null;
+      store: { nama_toko: string; slug: string; kota: string } | null;
     };
   };
 };

@@ -8,11 +8,12 @@ import { ApiError } from "@/lib/api";
 import { loginHrefForCurrentPage } from "@/lib/redirect";
 import { useStartConversation } from "@/lib/use-chat";
 
+// Tanpa productId (halaman toko), percakapan dibuka langsung ke pemilik toko
 export default function ChatSellerButton({
   productId,
   ownerId,
 }: {
-  productId: string;
+  productId?: string;
   ownerId: string;
 }) {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function ChatSellerButton({
       router.push(loginHrefForCurrentPage());
       return;
     }
-    startConversation.mutate(productId, {
+    startConversation.mutate(productId ? { product_id: productId } : { recipient_id: ownerId }, {
       onSuccess: (conversation) => router.push(`/chat?c=${conversation.conversation_id}`),
       onError: (error) =>
         toast.error(error instanceof ApiError ? error.message : "Chat tidak bisa dibuka."),

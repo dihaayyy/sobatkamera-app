@@ -112,7 +112,8 @@ export function useStartConversation() {
   const { user } = useAuth();
 
   return useMutation({
-    mutationFn: (productId: string) => chatService.start({ product_id: productId }),
+    mutationFn: (target: { product_id: string } | { recipient_id: string }) =>
+      chatService.start(target),
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: queryKeys.conversations(user?.user_id ?? null),

@@ -399,7 +399,16 @@ export default function CartCheckout({ items, buyerLocation }: CartCheckoutProps
           >
             <h2 className="flex items-center gap-2 border-b border-gray-100 px-5 py-3 text-sm font-semibold text-gray-900">
               <Store className="h-4 w-4 text-gray-400" />
-              {storeNameOf(group[0])}
+              {group[0].product.owner.store ? (
+                <Link
+                  href={`/toko/${encodeURIComponent(group[0].product.owner.store.slug)}`}
+                  className="hover:underline"
+                >
+                  {storeNameOf(group[0])}
+                </Link>
+              ) : (
+                storeNameOf(group[0])
+              )}
               {group[0].product.owner.store && group[0].product.owner.store.kota !== "-" && (
                 <span className="font-normal text-gray-500">
                   · {group[0].product.owner.store.kota}
