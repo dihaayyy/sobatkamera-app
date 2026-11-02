@@ -7,7 +7,6 @@ import {
   Menu,
   X,
   LogOut,
-  Camera,
   ChevronDown,
   Heart,
   ShoppingCart,
@@ -15,6 +14,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { categories, categoryHref } from "@/lib/categories";
+import LogoMark from "@/components/layouts/LogoMark";
 import { useNavbarData } from "@/lib/use-navbar-data";
 import NavDropdown, { DotBadge } from "@/components/layouts/navbar/NavDropdown";
 import NotificationMenu from "@/components/layouts/navbar/NotificationMenu";
@@ -86,10 +86,8 @@ export default function Header() {
   };
 
   const logo = (
-    <Link href="/" className="flex shrink-0 items-center gap-3">
-      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-black text-white">
-        <Camera className="h-5 w-5" />
-      </span>
+    <Link href="/" aria-label="SobatKamera, ke beranda" className="flex shrink-0 items-center gap-3">
+      <LogoMark />
       <span
         className={`text-xl font-bold text-gray-900 lg:text-2xl ${
           isAuthenticated ? "hidden min-[400px]:inline" : ""

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Camera,
   CircleAlert,
   CircleX,
   Clock,
@@ -16,6 +15,7 @@ import { useNavbarData } from "@/lib/use-navbar-data";
 import NavDropdown, { CountBadge, MenuEmpty, MenuHeader } from "@/components/layouts/navbar/NavDropdown";
 import NotificationMenu from "@/components/layouts/navbar/NotificationMenu";
 import AccountMenu from "@/components/layouts/navbar/AccountMenu";
+import LogoMark from "@/components/layouts/LogoMark";
 import { hasCompleteLocation, type ApiStore } from "@/types/store";
 
 type StoreNotice = {
@@ -115,9 +115,7 @@ export default function StoreNav({
     <header className="fixed top-0 z-50 w-full bg-white shadow-sm">
       <div className="container mx-auto flex items-center gap-3 px-4 py-3">
         <Link href="/store" className="flex shrink-0 items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-black text-white">
-            <Camera className="h-5 w-5" />
-          </span>
+          <LogoMark className="h-11 w-auto" />
           <span className="leading-none">
             <span className="block font-serif text-sm italic text-gray-600">Mitra</span>
             <span className="block text-xl font-bold text-gray-900">SobatKamera</span>

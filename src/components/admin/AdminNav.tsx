@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import LogoMark from "@/components/layouts/LogoMark";
 import AccountMenu from "@/components/layouts/navbar/AccountMenu";
 
 // Navbar khusus panel admin (/admin/*)
@@ -20,9 +21,7 @@ export default function AdminNav() {
     <header className="fixed top-0 z-50 w-full bg-white shadow-sm">
       <div className="container mx-auto flex items-center gap-3 px-4 py-3">
         <Link href="/admin" className="flex shrink-0 items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-black text-white">
-            <Camera className="h-5 w-5" />
-          </span>
+          <LogoMark className="h-11 w-auto" />
           <span className="leading-none">
             <span className="block font-serif text-sm italic text-gray-600">Admin</span>
             <span className="block text-xl font-bold text-gray-900">SobatKamera</span>
