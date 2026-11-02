@@ -22,7 +22,7 @@ import { ApiError } from "@/lib/api";
 import { formatDistance, type Coordinates } from "@/lib/buyer-location";
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
-import { DEPOSIT_RATE, addDays, toDateInput } from "@/lib/rental";
+import { DEPOSIT_RATE, addDays, depositFor, toDateInput } from "@/lib/rental";
 import { useBuyerLocation } from "@/lib/use-buyer-location";
 import {
   MAX_CHECKOUT_ITEMS,
@@ -31,7 +31,7 @@ import {
   type CheckoutResult,
   type PriceChange,
 } from "@/services/cart.service";
-import { PAYMENT_METHODS } from "@/services/transaction.service";
+import { PAYMENT_METHODS, type PaymentMethod } from "@/services/transaction.service";
 import type { ApiCartItem } from "@/types/navbar-api";
 
 const MAX_RENTAL_DAYS = 90;
@@ -188,7 +188,7 @@ export default function CartCheckout({ items, buyerLocation }: CartCheckoutProps
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [pendingId, setPendingId] = useState<string | null>(null);
 
-  const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0].value);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PAYMENT_METHODS[0].value);
   const [address, setAddress] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -228,14 +228,15 @@ export default function CartCheckout({ items, buyerLocation }: CartCheckoutProps
   const chosenRentals = chosen.filter((item) => item.mode === "sewa");
   const chosenPurchases = chosen.filter((item) => item.mode === "beli");
   const rent = chosenRentals.reduce((sum, item) => sum + item.price * daysOf(item), 0);
+  const deposit = chosenRentals.reduce((sum, item) => sum + depositFor(item.price * daysOf(item)), 0);
   const purchase = chosenPurchases.reduce((sum, item) => sum + item.price, 0);
   const summary = {
     rent,
-    deposit: rent * DEPOSIT_RATE,
+    deposit,
     purchase,
     rentCount: chosenRentals.length,
     purchaseCount: chosenPurchases.length,
-    total: rent + rent * DEPOSIT_RATE + purchase,
+    total: rent + deposit + purchase,
   };
 
   if (result) return <CheckoutSuccess result={result} />;
@@ -346,6 +347,7 @@ export default function CartCheckout({ items, buyerLocation }: CartCheckoutProps
       return;
     }
 
+    let redirecting = false;
     setIsSubmitting(true);
     try {
       const checkout = await cartService.checkout({
@@ -358,6 +360,11 @@ export default function CartCheckout({ items, buyerLocation }: CartCheckoutProps
         ...(summary.purchaseCount > 0 && { shipping_address: address.trim() }),
         ...(summary.rentCount > 0 && buyerLocation && { buyer_location: buyerLocation }),
       });
+      if (checkout.payment?.invoice_url) {
+        redirecting = true;
+        window.location.assign(checkout.payment.invoice_url);
+        return;
+      }
       setResult(checkout);
       window.scrollTo({ top: 0, behavior: "smooth" });
       router.refresh();
@@ -372,7 +379,7 @@ export default function CartCheckout({ items, buyerLocation }: CartCheckoutProps
         setError(err instanceof ApiError ? err.message : "Checkout gagal.");
       }
     } finally {
-      setIsSubmitting(false);
+      if (!redirecting) setIsSubmitting(false);
     }
   };
 
@@ -672,7 +679,7 @@ export default function CartCheckout({ items, buyerLocation }: CartCheckoutProps
           <span className="mb-1 block text-sm font-medium text-gray-900">Metode pembayaran</span>
           <select
             value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value)}
+            onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
             className={inputClass}
           >
             {PAYMENT_METHODS.map((method) => (

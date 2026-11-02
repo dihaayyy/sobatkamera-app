@@ -17,11 +17,13 @@ import { ApiError } from "@/lib/api";
 import { formatDistance, type Coordinates } from "@/lib/buyer-location";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { loginHrefForCurrentPage } from "@/lib/redirect";
-import { DEPOSIT_RATE, addDays, toDateInput } from "@/lib/rental";
+import { DEPOSIT_RATE, addDays, depositFor, toDateInput } from "@/lib/rental";
 import { useBuyerLocation } from "@/lib/use-buyer-location";
 import {
   PAYMENT_METHODS,
   transactionService,
+  type OnlinePaymentStart,
+  type PaymentMethod,
 } from "@/services/transaction.service";
 
 type Mode = "sewa" | "beli";
@@ -124,7 +126,7 @@ export default function ProductActions({
   const today = toDateInput(new Date());
   const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState(addDays(today, 1));
-  const [paymentMethod, setPaymentMethod] = useState<string>(
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     PAYMENT_METHODS[0].value
   );
   const [address, setAddress] = useState("");
@@ -146,6 +148,7 @@ export default function ProductActions({
     return Number.isNaN(diff) ? 0 : Math.max(0, Math.round(diff / DAY_MS));
   }, [startDate, endDate]);
   const rentalTotal = (rentPricePerDay ?? 0) * rentalDays;
+  const rentalDeposit = depositFor(rentalTotal);
 
   const rentalDateError = () => {
     if (!startDate || !endDate) return "Lengkapi tanggal mulai dan selesai sewa.";
@@ -245,6 +248,13 @@ export default function ProductActions({
       return;
     }
 
+    let redirecting = false;
+    const continueToPayment = (payment: OnlinePaymentStart, orderPath: string) => {
+      redirecting = true;
+      if (payment.invoice_url) window.location.assign(payment.invoice_url);
+      else router.push(orderPath);
+    };
+
     setIsSubmitting(true);
     try {
       if (mode === "sewa") {
@@ -258,6 +268,10 @@ export default function ProductActions({
           },
           token
         );
+        if (rental.payment) {
+          continueToPayment(rental.payment, `/orders/sewa/${rental.rental_transaction_id}`);
+          return;
+        }
         // Sama dengan tagihan backend: biaya sewa + deposit
         const deposit = Number(rental.deposit_amount ?? 0);
         setSuccess(
@@ -276,6 +290,10 @@ export default function ProductActions({
           },
           token
         );
+        if (sale.payment) {
+          continueToPayment(sale.payment, `/orders/beli/${sale.sale_transaction_id}`);
+          return;
+        }
         setSuccess(
           `Pesanan pembelian dibuat dengan total ${formatRupiah(
             Number(sale.total_harga)
@@ -291,7 +309,8 @@ export default function ProductActions({
         err instanceof ApiError ? err.message : "Pesanan gagal dibuat."
       );
     } finally {
-      setIsSubmitting(false);
+      // Tetap "memproses" sampai halaman pembayaran terbuka
+      if (!redirecting) setIsSubmitting(false);
     }
   };
 
@@ -389,11 +408,11 @@ export default function ProductActions({
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <dt>Deposit ({DEPOSIT_RATE * 100}%)</dt>
-                  <dd>{formatRupiah(rentalTotal * DEPOSIT_RATE)}</dd>
+                  <dd>{formatRupiah(rentalDeposit)}</dd>
                 </div>
                 <div className="flex justify-between border-t border-gray-200 pt-1 font-semibold text-gray-900">
                   <dt>Total Keseluruhan</dt>
-                  <dd>{formatRupiah(rentalTotal + rentalTotal * DEPOSIT_RATE)}</dd>
+                  <dd>{formatRupiah(rentalTotal + rentalDeposit)}</dd>
                 </div>
               </dl>
 
@@ -427,7 +446,7 @@ export default function ProductActions({
             </span>
             <select
               value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value)}
+              onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
               className={inputClass}
             >
               {PAYMENT_METHODS.map((method) => (

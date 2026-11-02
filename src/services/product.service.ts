@@ -42,7 +42,10 @@ const locationQuery = (buyer?: Coordinates | null) =>
   buyer ? { lat: buyer.lat, lng: buyer.lng } : {};
 
 export const productService = {
-  list(query: ProductQuery = {}, { token, cache, revalidate }: FetchOptions = {}) {
+  list(
+    query: ProductQuery = {},
+    { token, cache, revalidate }: FetchOptions = {},
+  ) {
     return apiFetch<ProductListResponse>("/products", {
       query,
       token,
@@ -53,7 +56,7 @@ export const productService = {
 
   getById(
     id: string,
-    { token, cache, buyer }: FetchOptions & { buyer?: Coordinates | null } = {}
+    { token, cache, buyer }: FetchOptions & { buyer?: Coordinates | null } = {},
   ) {
     return apiFetch<ApiProduct>(`/products/${encodeURIComponent(id)}`, {
       query: locationQuery(buyer),
@@ -66,7 +69,7 @@ export const productService = {
 
   mine(
     query: { page?: number; limit?: number; status?: MyProductStatus },
-    token: string | null
+    token: string | null,
   ) {
     return apiFetch<MyProductListResponse>("/products/user/my-products", {
       query,
@@ -76,20 +79,33 @@ export const productService = {
   },
 
   create(data: ProductInput, token?: string | null) {
-    return apiFetch<ApiProduct>("/products", { method: "POST", body: data, token });
+    return apiFetch<ApiProduct>("/products", {
+      method: "POST",
+      body: data,
+      token,
+    });
   },
 
   update(
     id: string,
     data: Partial<ProductInput>,
     expectedUpdatedAt: string,
-    token?: string | null
+    token?: string | null,
   ) {
     return apiFetch<ApiProduct>(`/products/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: { ...data, expected_updated_at: expectedUpdatedAt },
       token,
     });
+  },
+
+  uploadImage(file: File) {
+    const body = new FormData();
+    body.append("image", file);
+    return apiFetch<{ url: string; width: number; height: number }>(
+      "/uploads/product-image",
+      { method: "POST", body },
+    );
   },
 
   remove(id: string, token?: string | null) {
@@ -117,7 +133,8 @@ export function toCardData(product: ApiProduct): ProductCardData {
     category: getCategory(product.kategori)?.label ?? "Lainnya",
     image: product.gambar ?? undefined,
     owner: sellerName(product.owner),
-    city: product.owner.store?.kota !== "-" ? product.owner.store?.kota : undefined,
+    city:
+      product.owner.store?.kota !== "-" ? product.owner.store?.kota : undefined,
     distanceKm: product.jarak_km ?? undefined,
     outOfRentalRange: product.dalam_jangkauan_sewa === false,
     rating: averageRating(product),

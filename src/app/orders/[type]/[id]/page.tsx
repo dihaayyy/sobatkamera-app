@@ -18,6 +18,7 @@ import Footer from "@/components/layouts/Footer";
 import CancelOrderButton from "@/components/orders/CancelOrderButton";
 import ComplaintForm from "@/components/orders/ComplaintForm";
 import OrderProgress from "@/components/orders/OrderProgress";
+import PayNowButton from "@/components/orders/PayNowButton";
 import ReviewForm from "@/components/orders/ReviewForm";
 import { StatusBadge } from "@/components/store/StoreUI";
 import { ApiError } from "@/lib/api";
@@ -26,6 +27,7 @@ import { orderCode } from "@/lib/navbar-mappers";
 import {
   ORDER_STATUS_BADGE,
   amountDue,
+  canPayOnline,
   depositLabel,
   fromPurchase,
   fromRental,
@@ -102,7 +104,9 @@ export default async function OrderDetailPage({ params }: PageProps) {
   const badge = ORDER_STATUS_BADGE[order.status];
   const store = order.product.owner.store;
   // eslint-disable-next-line react-hooks/purity
-  const payment = paymentInfo(order, Date.now());
+  const now = Date.now();
+  const payment = paymentInfo(order, now);
+  const payable = canPayOnline(order, now);
   const nextStep = nextStepText(order);
   const waHref = whatsappHref(order);
   const method = paymentMethodLabel(order.paymentMethod);
@@ -241,6 +245,11 @@ export default async function OrderDetailPage({ params }: PageProps) {
                     {payment.text}
                   </span>
                 </p>
+              )}
+              {payable && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <PayNowButton type={order.type} id={order.id} />
+                </div>
               )}
             </SectionCard>
 

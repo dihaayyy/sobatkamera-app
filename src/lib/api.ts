@@ -59,8 +59,9 @@ export async function apiFetch<T>(
   const url = `${API_BASE_URL}${path}${queryString ? `?${queryString}` : ""}`;
 
   const authToken = token === undefined ? readTokenFromCookie() : token;
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
   let response: Response;
@@ -68,7 +69,7 @@ export async function apiFetch<T>(
     response = await fetch(url, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isFormData ? (body as FormData) : body !== undefined ? JSON.stringify(body) : undefined,
       cache,
       next,
     });

@@ -18,6 +18,7 @@ type OrderActionsProps = {
   fulfillment: FulfillmentStatus;
   paid: boolean;
   payOnDelivery: boolean;
+  onlinePayment: boolean; // lunas dicatat otomatis oleh Xendit, bukan oleh penjual
   // Khusus sewa
   hasDeposit?: boolean;
   depositStatus?: DepositStatus;
@@ -40,6 +41,7 @@ function nextActions({
   fulfillment,
   paid,
   payOnDelivery,
+  onlinePayment,
   hasDeposit,
   depositStatus,
 }: OrderActionsProps): Action[] {
@@ -60,23 +62,25 @@ function nextActions({
 
   if (status === "pending") {
     const mustPayFirst = !paid && !payOnDelivery;
-    actions.push(
-      mustPayFirst
-        ? confirmPayment
-        : { key: "accept", label: "Terima Pesanan", primary: true, run: setStatus("confirmed") },
-      {
-        key: "reject",
-        label: "Tolak",
-        danger: true,
-        confirm: "Tolak pesanan ini? Pembeli akan menerima pemberitahuan pembatalan.",
-        run: setStatus("cancelled"),
-      }
-    );
+    if (!(mustPayFirst && onlinePayment)) {
+      actions.push(
+        mustPayFirst
+          ? confirmPayment
+          : { key: "accept", label: "Terima Pesanan", primary: true, run: setStatus("confirmed") }
+      );
+    }
+    actions.push({
+      key: "reject",
+      label: "Tolak",
+      danger: true,
+      confirm: "Tolak pesanan ini? Pembeli akan menerima pemberitahuan pembatalan.",
+      run: setStatus("cancelled"),
+    });
   }
 
   if (status === "confirmed") {
     if (!paid && (!payOnDelivery || fulfillment === "sampai")) {
-      actions.push(confirmPayment);
+      if (!onlinePayment) actions.push(confirmPayment);
     } else if (fulfillment === "diproses") {
       // Sewa biasanya diambil di toko, pembelian biasanya dikirim
       const pickup: Action = {

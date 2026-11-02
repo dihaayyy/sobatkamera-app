@@ -1,7 +1,12 @@
 import { ApiError, apiFetch } from "@/lib/api";
 import type { Coordinates } from "@/lib/buyer-location";
 import type { ApiCart, ApiCartItem } from "@/types/navbar-api";
-import type { RentalTransaction, SaleTransaction } from "@/services/transaction.service";
+import type {
+  OnlinePaymentStart,
+  PaymentMethod,
+  RentalTransaction,
+  SaleTransaction,
+} from "@/services/transaction.service";
 
 export const MAX_CHECKOUT_ITEMS = 20;
 
@@ -11,7 +16,7 @@ export type CheckoutRequest = {
     tanggal_mulai?: string; // wajib untuk sewa
     expected_price?: number; // harga satuan yang tampil - ditolak (409) kalau sudah berubah
   }[];
-  payment_method?: string;
+  payment_method: PaymentMethod;
   shipping_address?: string; // wajib kalau ada item beli
   buyer_location?: Coordinates; // wajib kalau ada sewa dari toko yang membatasi jangkauan
 };
@@ -34,6 +39,7 @@ export type CheckoutResult = {
   rentals: RentalTransaction[];
   sales: SaleTransaction[];
   total_due: number; // biaya sewa + deposit + harga beli
+  payment: OnlinePaymentStart | null; // satu tagihan Xendit untuk semua pesanan
 };
 
 export const cartService = {

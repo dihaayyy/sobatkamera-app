@@ -17,9 +17,10 @@ import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
 import { getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
 import { sellerService } from "@/services/seller.service";
-import type {
-  FulfillmentStatus,
-  TransactionStatus,
+import {
+  isOnlinePayment,
+  type FulfillmentStatus,
+  type TransactionStatus,
 } from "@/services/transaction.service";
 import type { PaginationMeta } from "@/types/product";
 import type { ApiOwnerRental, ApiOwnerSale, DepositStatus } from "@/types/seller";
@@ -66,6 +67,7 @@ type Order = {
   fulfillment: FulfillmentStatus;
   paidAt: string | null;
   paymentDeadline: string | null;
+  onlinePayment: boolean; // dibayar lewat Xendit, ditandai lunas otomatis
   createdAt: string;
   // sewa
   period?: string;
@@ -84,6 +86,7 @@ const fromRental = (rental: ApiOwnerRental): Order => ({
   fulfillment: rental.fulfillment_status,
   paidAt: rental.paid_at,
   paymentDeadline: rental.payment_deadline,
+  onlinePayment: isOnlinePayment(rental.payment_method),
   createdAt: rental.created_at,
   period: `${formatDate(rental.tanggal_mulai)} – ${formatDate(rental.tanggal_selesai)}`,
   deposit: rental.deposit_amount
@@ -101,13 +104,17 @@ const fromSale = (sale: ApiOwnerSale): Order => ({
   fulfillment: sale.fulfillment_status,
   paidAt: sale.paid_at,
   paymentDeadline: sale.payment_deadline,
+  onlinePayment: isOnlinePayment(sale.payment_method),
   createdAt: sale.created_at,
   shippingAddress: sale.shipping_address,
 });
 
 function paymentText(order: Order) {
-  if (order.paidAt) return `Sudah dibayar · ${formatDateTime(order.paidAt)}`;
-  if (order.paymentDeadline) return `Menunggu pembayaran · tenggat ${formatDateTime(order.paymentDeadline)}`;
+  const via = order.onlinePayment ? " online" : "";
+  if (order.paidAt) return `Sudah dibayar${via} · ${formatDateTime(order.paidAt)}`;
+  if (order.paymentDeadline) {
+    return `Menunggu pembayaran${via} · tenggat ${formatDateTime(order.paymentDeadline)}`;
+  }
   return "Bayar di tempat";
 }
 
@@ -258,6 +265,7 @@ export default async function StoreOrdersPage({
                     fulfillment={order.fulfillment}
                     paid={Boolean(order.paidAt)}
                     payOnDelivery={order.paymentDeadline === null}
+                    onlinePayment={order.onlinePayment}
                     hasDeposit={Boolean(order.deposit)}
                     depositStatus={order.deposit?.status}
                   />

@@ -1,7 +1,7 @@
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
 import {
-  PAYMENT_METHODS,
+  isOnlinePayment,
   type FulfillmentStatus,
   type TransactionStatus,
 } from "@/services/transaction.service";
@@ -96,8 +96,14 @@ export const orderHref = (order: Pick<Order, "type" | "id">) =>
 // Yang ditagih: biaya sewa + deposit, atau harga beli
 export const amountDue = (order: Order) => order.price + (order.deposit?.amount ?? 0);
 
-export const paymentMethodLabel = (value: string | null) =>
-  PAYMENT_METHODS.find((method) => method.value === value)?.label;
+export { paymentMethodLabel } from "@/services/transaction.service";
+
+export const canPayOnline = (order: Order, now: number) =>
+  isOnlinePayment(order.paymentMethod) &&
+  !order.paidAt &&
+  (order.status === "pending" || order.status === "confirmed") &&
+  order.paymentDeadline !== null &&
+  new Date(order.paymentDeadline).getTime() > now;
 
 // Status pembayaran; `warning` = pembeli masih perlu bertindak
 export function paymentInfo(order: Order, now: number): { text: string; warning?: boolean } {
@@ -114,6 +120,12 @@ export function paymentInfo(order: Order, now: number): { text: string; warning?
   }
   if (order.paidAt) return { text: `Sudah dibayar · ${formatDateTime(order.paidAt)}` };
   if (!order.paymentDeadline) return { text: "Bayar di tempat saat serah terima barang" };
+  if (isOnlinePayment(order.paymentMethod)) {
+    return {
+      text: `Bayar online sebelum ${formatDateTime(order.paymentDeadline)}, pesanan dibatalkan otomatis setelahnya`,
+      warning: true,
+    };
+  }
   return {
     text: `Bayar sebelum ${formatDateTime(order.paymentDeadline)}. Hubungi toko untuk instruksi pembayaran.`,
     warning: true,

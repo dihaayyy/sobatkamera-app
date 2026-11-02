@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ChangeEvent, type FormEvent } from "react";
-import { Camera, ImageIcon, Package } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { Camera, LoaderCircle, Package } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { categories } from "@/lib/categories";
 import { productService, toNumber } from "@/services/product.service";
@@ -20,6 +20,8 @@ type ProductFormProps =
   | { mode: "edit"; product: ApiProduct };
 
 const MIN_DESCRIPTION = 10;
+const MAX_IMAGE_MB = 5;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const isHttpsUrl = (value: string) => {
   try {
@@ -59,7 +61,9 @@ function OfferSection({
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   return (
-    <fieldset className={`rounded-2xl border p-4 ${enabled ? "border-gray-900" : "border-gray-200"}`}>
+    <fieldset
+      className={`rounded-2xl border p-4 ${enabled ? "border-gray-900" : "border-gray-200"}`}
+    >
       <label className="flex cursor-pointer items-start gap-3">
         <input
           type="checkbox"
@@ -86,7 +90,9 @@ function OfferSection({
             onChange={onChange}
             required
             placeholder="150000"
-            hint={price ? `Rp ${Number(price).toLocaleString("id-ID")}` : undefined}
+            hint={
+              price ? `Rp ${Number(price).toLocaleString("id-ID")}` : undefined
+            }
           />
           <FormField
             label="Stok"
@@ -115,35 +121,73 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
     deskripsi: product?.deskripsi ?? "",
     gambar: product?.gambar ?? "",
     harga_sewa: priceText(product?.harga_sewa_per_hari ?? null),
-    stok_sewa: product && product.stok_sewa > 0 ? String(product.stok_sewa) : "1",
+    stok_sewa:
+      product && product.stok_sewa > 0 ? String(product.stok_sewa) : "1",
     harga_jual: priceText(product?.harga_jual ?? null),
-    stok_jual: product && product.stok_jual > 0 ? String(product.stok_jual) : "1",
+    stok_jual:
+      product && product.stok_jual > 0 ? String(product.stok_jual) : "1",
   });
   // Produk baru: default disewakan. Edit: aktif kalau ada harga & stok.
   const [rentEnabled, setRentEnabled] = useState(
-    product ? product.stok_sewa > 0 && product.harga_sewa_per_hari !== null : true
+    product
+      ? product.stok_sewa > 0 && product.harga_sewa_per_hari !== null
+      : true,
   );
   const [sellEnabled, setSellEnabled] = useState(
-    product ? product.stok_jual > 0 && product.harga_jual !== null : false
+    product ? product.stok_jual > 0 && product.harga_jual !== null : false,
   );
   const [imageFailed, setImageFailed] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   // Produk diubah pihak lain (mis. ada pembelian) sejak form ini dibuka
   const [isStale, setIsStale] = useState(false);
 
   const handleChange = (
-    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    event: ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
   ) => {
     setForm({ ...form, [event.target.name]: event.target.value });
-    if (event.target.name === "gambar") setImageFailed(false);
     if (error) setError("");
+  };
+
+  const handleImageSelect = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = ""; // supaya file yang sama bisa dipilih lagi setelah gagal
+    if (!file) return;
+
+    if (!IMAGE_TYPES.includes(file.type)) {
+      setError("Foto harus berformat JPG, PNG, atau WebP.");
+      return;
+    }
+    if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+      setError(`Ukuran foto maksimal ${MAX_IMAGE_MB} MB.`);
+      return;
+    }
+
+    setIsUploading(true);
+    setError("");
+    try {
+      const { url } = await productService.uploadImage(file);
+      setForm((previous) => ({ ...previous, gambar: url }));
+      setImageFailed(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Foto gagal di-upload.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const validate = () => {
     if (!form.kategori) return "Pilih kategori produk.";
-    if (!rentEnabled && !sellEnabled) return "Aktifkan minimal salah satu: disewakan atau dijual.";
-    if (form.deskripsi.trim() && form.deskripsi.trim().length < MIN_DESCRIPTION) {
+    if (!rentEnabled && !sellEnabled)
+      return "Aktifkan minimal salah satu: disewakan atau dijual.";
+    if (
+      form.deskripsi.trim() &&
+      form.deskripsi.trim().length < MIN_DESCRIPTION
+    ) {
       return `Deskripsi minimal ${MIN_DESCRIPTION} karakter, atau kosongkan saja.`;
     }
     if (form.gambar.trim() && !isHttpsUrl(form.gambar.trim())) {
@@ -182,18 +226,23 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
         const updated = await productService.update(
           product.product_id,
           buildPayload(),
-          product.updated_at
+          product.updated_at,
         );
         const sentToReview =
-          product.status !== "pending_verification" && updated.status === "pending_verification";
-        router.push(`/store/products?updated=1${sentToReview ? "&reverify=1" : ""}`);
+          product.status !== "pending_verification" &&
+          updated.status === "pending_verification";
+        router.push(
+          `/store/products?updated=1${sentToReview ? "&reverify=1" : ""}`,
+        );
       }
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setIsStale(true);
       } else {
-        setError(err instanceof ApiError ? err.message : "Produk gagal disimpan.");
+        setError(
+          err instanceof ApiError ? err.message : "Produk gagal disimpan.",
+        );
       }
       setIsSaving(false);
     }
@@ -211,7 +260,9 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
         ["deskripsi", form.deskripsi.trim()],
         ["gambar", imageUrl],
       ] as const
-    ).some(([field, value]) => value !== "" && value !== (product[field] ?? ""));
+    ).some(
+      ([field, value]) => value !== "" && value !== (product[field] ?? ""),
+    );
   const rejected = mode === "edit" && product.status === "rejected";
   const willReverify =
     mode === "edit" && product.status === "published" && reviewedFieldsChanged;
@@ -228,14 +279,17 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
           : "Perubahan harga & stok langsung berlaku tanpa verifikasi ulang.";
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_320px]">
+    <form
+      onSubmit={handleSubmit}
+      className="grid gap-6 lg:grid-cols-[1fr_320px]"
+    >
       <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
         {error && <FormAlert variant="error">{error}</FormAlert>}
         {isStale && (
           <FormAlert variant="error">
-            Produk ini sudah berubah sejak kamu membuka halaman ini, misalnya ada pembeli
-            yang baru saja checkout sehingga stoknya berkurang. Perubahanmu belum disimpan
-            supaya data terbaru tidak tertimpa.{" "}
+            Produk ini sudah berubah sejak kamu membuka halaman ini, misalnya
+            ada pembeli yang baru saja checkout sehingga stoknya berkurang.
+            Perubahanmu belum disimpan supaya data terbaru tidak tertimpa.{" "}
             {/* Muat ulang penuh: isi form diambil dari data produk saat halaman dibuka */}
             <button
               type="button"
@@ -265,7 +319,10 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
           onChange={handleChange}
           required
           placeholder="Pilih kategori"
-          options={categories.map(({ slug, label }) => ({ value: slug, label }))}
+          options={categories.map(({ slug, label }) => ({
+            value: slug,
+            label,
+          }))}
           hint="Lokasi produk otomatis mengikuti lokasi tokomu."
         />
 
@@ -307,45 +364,67 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
       </div>
 
       <div className="space-y-5">
-        <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
-          <FormField
-            label="URL gambar"
-            icon={ImageIcon}
-            name="gambar"
-            type="url"
-            value={form.gambar}
-            onChange={handleChange}
-            required={false}
-            placeholder="https://..."
-            hint="Sementara pakai link gambar. Upload foto langsung menyusul."
-          />
-          <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-gray-400">
+        <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
+          <p className="text-sm font-medium text-gray-900">Foto produk</p>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            aria-label={imageUrl ? "Ganti foto produk" : "Pilih foto produk"}
+            className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-gray-400 transition-colors hover:bg-gray-200 disabled:cursor-wait"
+          >
             {showPreview ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={imageUrl}
-                alt="Pratinjau gambar produk"
+                alt="Pratinjau foto produk"
                 className="h-full w-full object-cover"
                 onError={() => setImageFailed(true)}
               />
             ) : (
               <span className="flex flex-col items-center gap-2 text-sm">
                 <Camera className="h-10 w-10" />
-                {imageFailed ? "Gambar tidak bisa dimuat" : "Pratinjau gambar"}
+                {imageFailed ? "Foto tidak bisa dimuat, pilih ulang" : "Klik untuk memilih foto"}
               </span>
             )}
+            {isUploading && (
+              <span className="absolute inset-0 flex items-center justify-center gap-2 bg-white/75 text-sm font-medium text-gray-900">
+                <LoaderCircle className="h-5 w-5 animate-spin" />
+                Mengupload...
+              </span>
+            )}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={IMAGE_TYPES.join(",")}
+            onChange={handleImageSelect}
+            className="hidden"
+          />
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-gray-500">JPG, PNG, atau WebP, maks. {MAX_IMAGE_MB} MB.</p>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading}
+              className="shrink-0 text-sm font-medium text-gray-900 underline underline-offset-2 disabled:opacity-50"
+            >
+              {imageUrl ? "Ganti foto" : "Pilih foto"}
+            </button>
           </div>
         </div>
 
         <div className="rounded-2xl border border-gray-200 bg-white p-5">
           <p
             className={`mb-4 text-sm ${
-              willReverify ? "rounded-lg bg-amber-50 px-3 py-2 text-amber-900" : "text-gray-600"
+              willReverify
+                ? "rounded-lg bg-amber-50 px-3 py-2 text-amber-900"
+                : "text-gray-600"
             }`}
           >
             {submitNote}
           </p>
-          <SubmitButton loading={isSaving} loadingText="Menyimpan...">
+          <SubmitButton loading={isSaving} loadingText="Menyimpan..." disabled={isUploading}>
             {mode === "create"
               ? "Tambah Produk"
               : rejected && reviewedFieldsChanged
