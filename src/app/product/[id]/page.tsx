@@ -50,6 +50,7 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
   const { id } = await params;
   const { mode } = await searchParams;
   const product = await loadProduct(id);
+  const buyer = parseBuyerLocation((await cookies()).get(BUYER_LOCATION_COOKIE)?.value);
 
   const category = getCategory(product.kategori);
   const rating = averageRating(product);
@@ -207,6 +208,7 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
                   sellPrice={sellPrice}
                   initialMode={mode === "beli" ? "beli" : "sewa"}
                   rentalRange={rentPrice !== undefined ? rentalRange : undefined}
+                  buyerLocation={buyer}
                 />
               </div>
             </div>

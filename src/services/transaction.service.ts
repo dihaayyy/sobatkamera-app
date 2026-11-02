@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api";
+import type { Coordinates } from "@/lib/buyer-location";
 
 export const PAYMENT_METHODS = [
   { value: "transfer_bank", label: "Transfer Bank" },
@@ -11,6 +12,7 @@ export type CreateRentalRequest = {
   tanggal_mulai: string; // YYYY-MM-DD
   tanggal_selesai: string; // YYYY-MM-DD
   payment_method?: string;
+  buyer_location?: Coordinates; // wajib kalau toko membatasi jangkauan sewa
 };
 
 export type CreateSaleRequest = {

@@ -8,6 +8,8 @@ import {
   Camera,
   CheckCircle2,
   LoaderCircle,
+  LocateFixed,
+  MapPinOff,
   Minus,
   Plus,
   ShoppingCart,
@@ -17,10 +19,18 @@ import {
 import { EmptyState } from "@/components/store/StoreUI";
 import { useNavbarData } from "@/lib/use-navbar-data";
 import { ApiError } from "@/lib/api";
+import { formatDistance, type Coordinates } from "@/lib/buyer-location";
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
 import { DEPOSIT_RATE, addDays, toDateInput } from "@/lib/rental";
-import { MAX_CHECKOUT_ITEMS, cartService, type CheckoutResult } from "@/services/cart.service";
+import { useBuyerLocation } from "@/lib/use-buyer-location";
+import {
+  MAX_CHECKOUT_ITEMS,
+  cartService,
+  priceChangesOf,
+  type CheckoutResult,
+  type PriceChange,
+} from "@/services/cart.service";
 import { PAYMENT_METHODS } from "@/services/transaction.service";
 import type { ApiCartItem } from "@/types/navbar-api";
 
@@ -31,6 +41,61 @@ const inputClass =
 
 const storeNameOf = (item: ApiCartItem) =>
   item.product.owner.store?.nama_toko ?? item.product.owner.name;
+
+const isOutOfRange = (item: ApiCartItem) =>
+  item.mode === "sewa" && item.rental_reach?.dalam_jangkauan_sewa === false;
+
+const needsLocation = (item: ApiCartItem) =>
+  item.mode === "sewa" &&
+  item.rental_reach !== null &&
+  item.rental_reach.dalam_jangkauan_sewa === null;
+
+const canCheckout = (item: ApiCartItem) => item.is_available && !isOutOfRange(item);
+
+function LocationNotice() {
+  const { enable, isLocating, error } = useBuyerLocation();
+
+  return (
+    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+      <p>Beberapa toko hanya melayani sewa dalam radius tertentu. Bagikan lokasimu dulu.</p>
+      <button
+        type="button"
+        onClick={enable}
+        disabled={isLocating}
+        className="mt-1.5 inline-flex items-center gap-1 font-medium text-amber-900 underline underline-offset-2 disabled:opacity-60"
+      >
+        {isLocating ? (
+          <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <LocateFixed className="h-3.5 w-3.5" />
+        )}
+        Gunakan lokasiku
+      </button>
+      {error && <p className="mt-1 text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+function PriceChangeNotice({ changes }: { changes: PriceChange[] }) {
+  return (
+    <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+      <p className="font-medium">Harga berubah sejak keranjang dibuka:</p>
+      <ul className="mt-1 space-y-0.5">
+        {changes.map((change) => {
+          const unit = change.mode === "sewa" ? "/hari" : "";
+          return (
+            <li key={change.cart_item_id}>
+              {change.nama_kamera}:{" "}
+              <span className="line-through">{formatRupiah(change.old_price)}{unit}</span>{" "}
+              → <span className="font-semibold">{formatRupiah(change.new_price)}{unit}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-1">Ringkasan sudah memakai harga terbaru. Periksa lagi, lalu checkout.</p>
+    </div>
+  );
+}
 
 function groupByStore(items: ApiCartItem[]) {
   const groups = new Map<string, ApiCartItem[]>();
@@ -105,13 +170,18 @@ function CheckoutSuccess({ result }: { result: CheckoutResult }) {
   );
 }
 
-export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
+type CartCheckoutProps = {
+  items: ApiCartItem[];
+  buyerLocation: Coordinates | null;
+};
+
+export default function CartCheckout({ items, buyerLocation }: CartCheckoutProps) {
   const router = useRouter();
   const { removeCartItem, refresh: refreshNavbar } = useNavbarData();
   const today = toDateInput(new Date());
 
   const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(items.filter((item) => item.is_available).map((item) => item.cart_item_id))
+    () => new Set(items.filter(canCheckout).map((item) => item.cart_item_id))
   );
   const [startDates, setStartDates] = useState<Record<string, string>>({});
   const [updatedItems, setUpdatedItems] = useState<Record<string, ApiCartItem>>({});
@@ -122,11 +192,15 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
   const [address, setAddress] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [priceChanges, setPriceChanges] = useState<PriceChange[] | null>(null);
   const [result, setResult] = useState<CheckoutResult | null>(null);
 
   const visible = items
     .filter((item) => !removed.has(item.cart_item_id))
-    .map((item) => updatedItems[item.cart_item_id] ?? item);
+    .map((item) => {
+      const updated = updatedItems[item.cart_item_id];
+      return updated ? { ...updated, rental_reach: item.rental_reach } : item;
+    });
   const startOf = (item: ApiCartItem) => startDates[item.cart_item_id] ?? today;
   const daysOf = (item: ApiCartItem) => item.rental_days ?? 1;
 
@@ -135,7 +209,9 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
     const offered =
       product.status === "published" &&
       (mode === "sewa"
-        ? Number(product.harga_sewa_per_hari ?? 0) > 0 && product.stok_sewa > 0
+        ? Number(product.harga_sewa_per_hari ?? 0) > 0 &&
+          product.stok_sewa > 0 &&
+          item.rental_reach?.dalam_jangkauan_sewa !== false
         : Number(product.harga_jual ?? 0) > 0 && product.stok_jual > 0);
     const duplicate = visible.some(
       (other) =>
@@ -146,10 +222,8 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
     return offered && !duplicate;
   };
 
-  const chosen = visible.filter(
-    (item) => item.is_available && selected.has(item.cart_item_id)
-  );
-  const availableCount = visible.filter((item) => item.is_available).length;
+  const chosen = visible.filter((item) => canCheckout(item) && selected.has(item.cart_item_id));
+  const availableCount = visible.filter(canCheckout).length;
 
   const chosenRentals = chosen.filter((item) => item.mode === "sewa");
   const chosenPurchases = chosen.filter((item) => item.mode === "beli");
@@ -197,9 +271,7 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
     setSelected(
       allSelected
         ? new Set()
-        : new Set(
-            visible.filter((item) => item.is_available).map((item) => item.cart_item_id)
-          )
+        : new Set(visible.filter(canCheckout).map((item) => item.cart_item_id))
     );
 
   const handleRemove = async (item: ApiCartItem) => {
@@ -247,6 +319,7 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    setPriceChanges(null);
 
     if (chosen.length === 0) {
       setError("Pilih minimal satu barang untuk di-checkout.");
@@ -264,6 +337,10 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
       setError("Tanggal mulai sewa tidak boleh sebelum hari ini.");
       return;
     }
+    if (chosen.some(needsLocation)) {
+      setError("Bagikan lokasimu dulu untuk menyewa dari toko yang membatasi jangkauan sewa.");
+      return;
+    }
     if (summary.purchaseCount > 0 && address.trim().length < 10) {
       setError("Alamat pengiriman minimal 10 karakter.");
       return;
@@ -272,20 +349,28 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
     setIsSubmitting(true);
     try {
       const checkout = await cartService.checkout({
-        items: chosen.map((item) =>
-          item.mode === "sewa"
-            ? { cart_item_id: item.cart_item_id, tanggal_mulai: startOf(item) }
-            : { cart_item_id: item.cart_item_id }
-        ),
+        items: chosen.map((item) => ({
+          cart_item_id: item.cart_item_id,
+          expected_price: item.price,
+          ...(item.mode === "sewa" && { tanggal_mulai: startOf(item) }),
+        })),
         payment_method: paymentMethod,
         ...(summary.purchaseCount > 0 && { shipping_address: address.trim() }),
+        ...(summary.rentCount > 0 && buyerLocation && { buyer_location: buyerLocation }),
       });
       setResult(checkout);
       window.scrollTo({ top: 0, behavior: "smooth" });
       router.refresh();
       void refreshNavbar();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Checkout gagal.");
+      const changes = priceChangesOf(err);
+      if (changes) {
+        setPriceChanges(changes);
+        setUpdatedItems({});
+        router.refresh();
+      } else {
+        setError(err instanceof ApiError ? err.message : "Checkout gagal.");
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -329,13 +414,15 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
                 const days = daysOf(item);
                 const start = startOf(item);
                 const busy = pendingId === id;
+                const selectable = canCheckout(item);
+                const reach = item.rental_reach;
 
                 return (
                   <li key={id} className="flex gap-3 px-5 py-4">
                     <input
                       type="checkbox"
-                      checked={item.is_available && selected.has(id)}
-                      disabled={!item.is_available}
+                      checked={selectable && selected.has(id)}
+                      disabled={!selectable}
                       onChange={() => toggle(id)}
                       aria-label={`Pilih ${item.product.nama_kamera}`}
                       className="mt-7 h-4 w-4 shrink-0 accent-black disabled:opacity-40"
@@ -343,7 +430,7 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
                     <Link
                       href={`/product/${item.product.product_id}`}
                       className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-gray-100 ${
-                        item.is_available ? "" : "opacity-60"
+                        selectable ? "" : "opacity-60"
                       }`}
                     >
                       {item.product.gambar ? (
@@ -427,9 +514,35 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
                             Tidak tersedia
                           </span>
                         )}
+                        {item.is_available &&
+                          item.price_at_add !== null &&
+                          item.price_at_add !== item.price && (
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
+                                item.price > item.price_at_add
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-green-100 text-green-700"
+                              }`}
+                            >
+                              {item.price > item.price_at_add ? "Naik" : "Turun"} dari{" "}
+                              {formatRupiah(item.price_at_add)}
+                              {isRental && "/hari"}
+                            </span>
+                          )}
                       </div>
 
-                      {isRental && item.is_available && (
+                      {isOutOfRange(item) && reach && (
+                        <p className="mt-2 flex gap-1.5 text-xs text-amber-800">
+                          <MapPinOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            ± {formatDistance(reach.jarak_km ?? 0)} dari lokasimu, di luar
+                            jangkauan sewa toko (maks. {reach.radius_km} km).
+                            {canSwitchTo(item, "beli") ? " Ganti ke Beli atau hapus." : ""}
+                          </span>
+                        </p>
+                      )}
+
+                      {isRental && selectable && (
                         <div className="mt-3 flex flex-wrap items-end gap-3">
                           <label className="block">
                             <span className="mb-1 block text-xs font-medium text-gray-600">
@@ -560,6 +673,9 @@ export default function CartCheckout({ items }: { items: ApiCartItem[] }) {
             ))}
           </select>
         </label>
+
+        {chosen.some(needsLocation) && <LocationNotice />}
+        {priceChanges && <PriceChangeNotice changes={priceChanges} />}
 
         {error && (
           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

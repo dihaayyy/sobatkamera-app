@@ -104,8 +104,14 @@ export type ApiCartItem = {
   mode: "sewa" | "beli";
   rental_days: number | null;
   price: number;
+  price_at_add: number | null; // harga satuan saat ditambahkan - null untuk item lama
   subtotal: number;
   is_available: boolean;
+  rental_reach: {
+    radius_km: number;
+    jarak_km: number | null; // null kalau toko tidak membatasi jangkauan sewa (belum menandai lokasi di peta).
+    dalam_jangkauan_sewa: boolean | null; // null = lokasi pembeli belum diketahui
+  } | null;
   product: ApiShopProduct & {
     owner: ApiUserSummary & {
       store: { nama_toko: string; kota: string } | null;

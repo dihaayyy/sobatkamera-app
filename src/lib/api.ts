@@ -3,10 +3,12 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export class ApiError extends Error {
   status: number;
+  details?: unknown; // field `error` dari backend
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, details?: unknown) {
     super(message);
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -81,7 +83,7 @@ export async function apiFetch<T>(
       firstValidationMessage(json?.errors) ??
       json?.message ??
       "Terjadi kesalahan pada server";
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, json?.error ?? undefined);
   }
 
   return json.data as T;

@@ -14,7 +14,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavbarData } from "@/lib/use-navbar-data";
 import { ApiError } from "@/lib/api";
-import { formatDistance } from "@/lib/buyer-location";
+import { formatDistance, type Coordinates } from "@/lib/buyer-location";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { loginHrefForCurrentPage } from "@/lib/redirect";
 import { DEPOSIT_RATE, addDays, toDateInput } from "@/lib/rental";
@@ -39,8 +39,8 @@ type ProductActionsProps = {
   rentPricePerDay?: number;
   sellPrice?: number;
   initialMode?: Mode;
-  // undefined kalau toko belum menandai lokasinya di peta
   rentalRange?: RentalRange;
+  buyerLocation?: Coordinates | null;
 };
 
 function RentalRangeNotice({ range }: { range: RentalRange }) {
@@ -107,6 +107,7 @@ export default function ProductActions({
   sellPrice,
   initialMode,
   rentalRange,
+  buyerLocation,
 }: ProductActionsProps) {
   const router = useRouter();
   const { user, token, isAuthenticated, isLoading } = useAuth();
@@ -253,6 +254,7 @@ export default function ProductActions({
             tanggal_mulai: startDate,
             tanggal_selesai: endDate,
             payment_method: paymentMethod,
+            ...(buyerLocation && { buyer_location: buyerLocation }),
           },
           token
         );
