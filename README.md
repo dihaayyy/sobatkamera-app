@@ -47,6 +47,8 @@ npm run dev                 # http://localhost:3000
 
 Login admin memakai akun dari `npm run seed` di backend.
 
+Peta memakai tile CARTO Voyager kalau `NEXT_PUBLIC_CARTO_KEY` diisi (key gratis dari [carto.com/basemaps/apikey](https://carto.com/basemaps/apikey/)). Tanpa key, peta otomatis memakai tile OpenStreetMap.
+
 | Perintah | Fungsi |
 | --- | --- |
 | `npm run dev` | Server development |

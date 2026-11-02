@@ -111,7 +111,7 @@ export default function AccountMenu({
       triggerClassName={
         compact
           ? "relative flex rounded-full ring-offset-2 transition hover:ring-2 hover:ring-gray-300"
-          : "relative flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-gray-900 transition-colors hover:bg-gray-100"
+          : "relative flex items-center gap-2 rounded-full p-1 text-gray-900 transition-colors hover:bg-gray-100 lg:pr-2"
       }
       panelClassName="md:w-64"
       trigger={
@@ -120,8 +120,8 @@ export default function AccountMenu({
         ) : (
           <>
             <Avatar user={user} />
-            <span className="max-w-[140px] truncate font-semibold">{name}</span>
-            <ChevronDown className="h-4 w-4" />
+            <span className="hidden max-w-[140px] truncate font-semibold lg:inline">{name}</span>
+            <ChevronDown className="hidden h-4 w-4 lg:block" />
           </>
         )
       }

@@ -12,6 +12,7 @@ import {
   Heart,
   ShoppingCart,
   Search,
+  LayoutGrid,
 } from "lucide-react";
 import { categories, categoryHref } from "@/lib/categories";
 import { useNavbarData } from "@/lib/use-navbar-data";
@@ -89,9 +90,8 @@ export default function Header() {
       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-black text-white">
         <Camera className="h-5 w-5" />
       </span>
-      {/* Saat login, ikon di HP lebih banyak, jadi nama disembunyikan di layar sangat kecil */}
       <span
-        className={`text-xl font-bold text-gray-900 md:text-2xl ${
+        className={`text-xl font-bold text-gray-900 lg:text-2xl ${
           isAuthenticated ? "hidden min-[400px]:inline" : ""
         }`}
       >
@@ -168,7 +168,8 @@ export default function Header() {
               panelClassName="md:w-[480px]"
               trigger={
                 <>
-                  Kategori
+                  <LayoutGrid className="h-6 w-6 lg:hidden" />
+                  <span className="hidden lg:inline">Kategori</span>
                   <ChevronDown className="h-4 w-4" />
                 </>
               }
