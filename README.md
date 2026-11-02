@@ -41,7 +41,7 @@ Jalankan [backend](https://github.com/dihaayyy/backend-sobatkamera) lebih dulu, 
 
 ```bash
 npm install
-cp .env.example .env        # NEXT_PUBLIC_API_BASE_URL=http://localhost:5000/api/v1
+# buat file .env berisi: NEXT_PUBLIC_API_BASE_URL=http://localhost:5000/api/v1
 npm run dev                 # http://localhost:3000
 ```
 
