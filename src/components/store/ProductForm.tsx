@@ -20,7 +20,7 @@ type ProductFormProps =
   | { mode: "edit"; product: ApiProduct };
 
 const MIN_DESCRIPTION = 10;
-const MAX_IMAGE_MB = 5;
+const MAX_IMAGE_MB = 4;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const isHttpsUrl = (value: string) => {
