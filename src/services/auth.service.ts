@@ -48,6 +48,18 @@ export interface LoginResponse {
   token: string;
 }
 
+// Error dari API, membawa field `error` dari backend (mis. { code: 'EMAIL_NOT_VERIFIED' })
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public details?: { code?: string; [key: string]: unknown },
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 class AuthService {
   private async makeRequest<T>(
     endpoint: string, 
@@ -66,7 +78,7 @@ class AuthService {
       const data = await response.json();
       
       if (!response.ok) {
-        throw new Error(data.message || 'Something went wrong');
+        throw new ApiError(data.message || 'Something went wrong', response.status, data.error);
       }
 
       return data;

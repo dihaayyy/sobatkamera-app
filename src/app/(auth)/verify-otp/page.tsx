@@ -22,6 +22,7 @@ function VerifyOtpForm() {
   const { verifyOtp, requestOtp } = useAuth();
 
   const emailFromParams = searchParams?.get("email") || "";
+  const fromUnverifiedLogin = searchParams?.get("reason") === "unverified";
 
   // Email biasanya dari URL (setelah register). Kalau halaman dibuka langsung, user mengisinya sendiri.
   const [email, setEmail] = useState(emailFromParams);
@@ -31,7 +32,9 @@ function VerifyOtpForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isVerified, setIsVerified] = useState(false);
-  const [countdown, setCountdown] = useState(0);
+  const [countdown, setCountdown] = useState(
+    fromUnverifiedLogin ? RESEND_COOLDOWN_SECONDS : 0,
+  );
 
   // Countdown timer for resend button
   useEffect(() => {
@@ -156,6 +159,12 @@ function VerifyOtpForm() {
         </>
       }
     >
+      {fromUnverifiedLogin && !error && !success && (
+        <FormAlert variant="info">
+          Akunmu belum diverifikasi. Kode verifikasi baru sudah kami kirim ke
+          emailmu.
+        </FormAlert>
+      )}
       {error && <FormAlert variant="error">{error}</FormAlert>}
       {success && <FormAlert variant="success">{success}</FormAlert>}
 

@@ -70,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error('Login error:', error);
-      throw new Error(error instanceof Error ? error.message : 'Login failed');
+      throw error instanceof Error ? error : new Error('Login failed');
     }
   };
 

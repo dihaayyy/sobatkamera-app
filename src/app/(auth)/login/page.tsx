@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Mail } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { safeRedirectPath } from "@/lib/redirect";
+import { ApiError } from "@/services/auth.service";
 import {
   AuthLayout,
   AuthLoading,
@@ -61,6 +62,13 @@ function LoginForm() {
       await login(formData.email, formData.password);
       router.push(redirectTo);
     } catch (err) {
+      // Akun belum diverifikasi -> backend mengirim OTP baru, lanjut ke halaman verifikasi
+      if (err instanceof ApiError && err.details?.code === "EMAIL_NOT_VERIFIED") {
+        router.push(
+          `/verify-otp?email=${encodeURIComponent(formData.email)}&reason=unverified`,
+        );
+        return;
+      }
       setError(
         err instanceof Error ? err.message : "Terjadi kesalahan saat login",
       );
