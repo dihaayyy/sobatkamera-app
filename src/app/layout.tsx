@@ -16,9 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SobatKamera - Rental Kamera Profesional",
+  title: "SobatKamera - Rental & Jual Beli Kamera Profesional",
   description:
-    "Platform rental kamera terpercaya untuk kebutuhan fotografi dan videografi Anda",
+    "Platform rental dan jual beli kamera terpercaya untuk kebutuhan fotografi dan videografi Anda",
 };
 
 export default function RootLayout({

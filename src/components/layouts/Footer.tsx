@@ -9,7 +9,7 @@ export default function Footer() {
           <div className="space-y-4">
             <h3 className="text-2xl font-bold">SobatKamera</h3>
             <p className="text-gray-300">
-              Platform rental kamera terpercaya untuk kebutuhan fotografi dan
+              Platform rental dan jual beli kamera terpercaya untuk kebutuhan fotografi dan
               videografi Anda.
             </p>
             <div className="flex space-x-4">
