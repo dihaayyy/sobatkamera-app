@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ProductForm from "@/components/store/ProductForm";
 import { PageTitle } from "@/components/store/StoreUI";
 import { FormAlert } from "@/components/ui/form-field";
-import { getMyStoreOnServer } from "@/lib/server-auth";
+import { requireMyStore } from "@/lib/server-auth";
 
 export const metadata: Metadata = { title: "Tambah Produk - SobatKamera" };
 
@@ -12,8 +12,7 @@ export default async function NewProductPage({
   searchParams: Promise<{ welcome?: string }>;
 }) {
   const { welcome } = await searchParams;
-  // Layout sudah memastikan toko ada
-  const store = (await getMyStoreOnServer())!;
+  const store = await requireMyStore();
 
   return (
     <>

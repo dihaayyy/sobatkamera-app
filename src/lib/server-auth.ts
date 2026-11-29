@@ -27,3 +27,11 @@ export const getMyStoreOnServer = cache(async () => {
     redirectIfUnauthorized(error, "/store");
   }
 });
+
+// Untuk halaman di dalam dashboard toko. Layout dan halaman dirender paralel,
+// jadi halaman tidak bisa mengandalkan redirect di layout: cek sendiri di sini.
+export async function requireMyStore() {
+  const store = await getMyStoreOnServer();
+  if (!store) redirect("/store/activate");
+  return store;
+}

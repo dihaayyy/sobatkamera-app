@@ -5,7 +5,7 @@ import { PRODUCT_STATUS } from "@/types/product";
 import ProductForm from "@/components/store/ProductForm";
 import { PageTitle, StatusBadge } from "@/components/store/StoreUI";
 import { ApiError } from "@/lib/api";
-import { getMyStoreOnServer, getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
+import { requireMyStore, getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
 import { productService } from "@/services/product.service";
 
 export const metadata: Metadata = { title: "Edit Produk - SobatKamera" };
@@ -16,7 +16,7 @@ export default async function EditProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const store = (await getMyStoreOnServer())!;
+  const store = await requireMyStore();
 
   let product;
   try {

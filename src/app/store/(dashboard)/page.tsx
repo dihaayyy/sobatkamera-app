@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { PageTitle, PrimaryLink } from "@/components/store/StoreUI";
-import { getMyStoreOnServer, getServerToken } from "@/lib/server-auth";
+import { requireMyStore, getServerToken } from "@/lib/server-auth";
 import { productService } from "@/services/product.service";
 import { hasCompleteLocation } from "@/types/store";
 import { sellerService } from "@/services/seller.service";
@@ -68,7 +68,7 @@ function StatCard({
 }
 
 export default async function StoreOverviewPage() {
-  const store = (await getMyStoreOnServer())!;
+  const store = await requireMyStore();
   const token = await getServerToken();
   const one = { limit: 1 };
 

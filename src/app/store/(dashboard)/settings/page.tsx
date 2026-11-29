@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import StoreForm from "@/components/store/StoreForm";
 import { PageTitle } from "@/components/store/StoreUI";
-import { getMyStoreOnServer } from "@/lib/server-auth";
+import { requireMyStore } from "@/lib/server-auth";
 
 export const metadata: Metadata = { title: "Pengaturan Toko - SobatKamera" };
 
 export default async function StoreSettingsPage() {
-  const store = (await getMyStoreOnServer())!;
+  const store = await requireMyStore();
 
   return (
     <>

@@ -54,6 +54,28 @@ Peta memakai tile CARTO Voyager kalau `NEXT_PUBLIC_CARTO_KEY` diisi (key gratis 
 | `npm run dev` | Server development |
 | `npm run build` / `npm start` | Build production lalu jalankan |
 | `npx tsc --noEmit` | Cek tipe TypeScript |
+| `npm run test:e2e` | Jalankan E2E test (Playwright) |
+| `npm run test:e2e:report` | Buka laporan HTML hasil E2E terakhir |
+
+## E2E testing
+
+19 skenario [Playwright](https://playwright.dev) di [`e2e/specs`](e2e/specs) menguji aplikasi lewat browser sungguhan, dengan frontend dan backend berjalan bersama:
+
+| Spec | Yang diuji |
+| --- | --- |
+| `auth` | Registrasi → verifikasi OTP → login, OTP & password salah, redirect halaman terlindungi, akses admin, logout |
+| `catalog` | Pencarian dari header, detail produk, tamu diarahkan ke login, produk belum diverifikasi tidak tampil |
+| `seller-admin` | Aktivasi toko dengan peta → tambah produk → verifikasi admin → tampil di katalog; penolakan dengan alasan |
+| `rental-lifecycle` | Sewa bayar di tempat diproses penjual sampai deposit dikembalikan, lalu ulasan; jangkauan sewa; tanggal bentrok di stok 1 |
+| `cart-wishlist` | Checkout dari keranjang sampai pesanan masuk ke toko, wishlist, penjual tidak bisa membeli produknya sendiri |
+
+Cara kerjanya:
+
+- Playwright menjalankan backend (port 5100) dan `next dev` (port 3100) sendiri, memakai **database PostgreSQL dan Redis khusus test** yang diatur di repo backend. Suite menolak jalan kalau nama database tidak berakhiran `_test`.
+- Akun test dibuat langsung di database dan dihapus lagi setelah run. Kode OTP ditanam di Redis dengan format hash yang sama seperti backend, jadi alur verifikasi asli tetap diuji tanpa membaca email.
+- Geocoding (Nominatim) di-mock dan tile peta diblokir, supaya test tidak bergantung pada layanan pihak ketiga.
+
+Hentikan `npm run dev` sebelum menjalankan E2E, karena Next.js hanya mengizinkan satu dev server per folder. Kalau gagal, trace dan screenshot tersimpan untuk `npx playwright show-trace`.
 
 ### Troubleshooting
 
