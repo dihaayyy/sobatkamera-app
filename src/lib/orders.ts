@@ -1,7 +1,9 @@
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
 import {
+  isCodCourier,
   isOnlinePayment,
+  type ApiShipment,
   type FulfillmentStatus,
   type TransactionStatus,
 } from "@/services/transaction.service";
@@ -50,6 +52,7 @@ export type Order = {
   deposit?: { amount: number; status: DepositStatus };
   // beli
   shippingAddress?: string | null;
+  shipment?: ApiShipment | null; // paket kurir; null = ambil di toko
 };
 
 export const fromRental = (rental: ApiMyRental): Order => ({
@@ -88,6 +91,7 @@ export const fromPurchase = (sale: ApiMyPurchase): Order => ({
   createdAt: sale.created_at,
   price: Number(sale.total_harga),
   shippingAddress: sale.shipping_address,
+  shipment: sale.shipment ?? null,
 });
 
 export const orderHref = (order: Pick<Order, "type" | "id">) =>
@@ -118,8 +122,13 @@ export function paymentInfo(order: Order, now: number): { text: string; warning?
           : "Pesanan dibatalkan",
     };
   }
+  if (isCodCourier(order.paymentMethod)) {
+    if (order.paidAt) return { text: `COD lunas · ${formatDateTime(order.paidAt)}` };
+    const due = order.shipment?.cod_amount ? ` ${formatRupiah(Number(order.shipment.cod_amount))}` : "";
+    return { text: `Bayar${due} ke kurir saat paket sampai (COD)` };
+  }
   if (order.paidAt) return { text: `Sudah dibayar · ${formatDateTime(order.paidAt)}` };
-  if (!order.paymentDeadline) return { text: "Bayar di tempat saat serah terima barang" };
+  if (!order.paymentDeadline) return { text: "Bayar langsung ke toko saat mengambil barang" };
   if (isOnlinePayment(order.paymentMethod)) {
     return {
       text: `Bayar online sebelum ${formatDateTime(order.paymentDeadline)}, pesanan dibatalkan otomatis setelahnya`,
@@ -134,6 +143,25 @@ export function paymentInfo(order: Order, now: number): { text: string; warning?
 
 export function nextStepText(order: Order) {
   const store = order.product.owner.store;
+  const { shipment } = order;
+  if (shipment) {
+    const resi = shipment.tracking_number ? ` (resi ${shipment.tracking_number})` : "";
+    switch (shipment.status) {
+      case "awaiting_confirmation":
+        return "Menunggu toko menerima paketmu.";
+      case "booked":
+        return `Toko sudah menerima pesanan. Paket menunggu dijemput ${shipment.courier_name}${resi}.`;
+      case "picked_up":
+      case "in_transit":
+        return `Paket dalam perjalanan bersama ${shipment.courier_name}${resi}.`;
+      case "delivered":
+        return order.status === "completed" ? null : "Paket sudah sampai di alamatmu.";
+      case "returned":
+        return "Paket dikembalikan ke toko, pesanan dibatalkan.";
+      case "cancelled":
+        return null;
+    }
+  }
   if (order.status === "pending") return "Menunggu toko mengonfirmasi pesananmu.";
   if (order.status === "completed" && order.deposit?.status === "paid") {
     return `Barang sudah kembali. Toko sedang memproses pengembalian deposit ${formatRupiah(order.deposit.amount)}.`;

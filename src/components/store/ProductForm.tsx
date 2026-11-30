@@ -126,6 +126,10 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
     harga_jual: priceText(product?.harga_jual ?? null),
     stok_jual:
       product && product.stok_jual > 0 ? String(product.stok_jual) : "1",
+    berat_gram: String(product?.berat_gram ?? 1000),
+    panjang_cm: product?.panjang_cm ? String(product.panjang_cm) : "",
+    lebar_cm: product?.lebar_cm ? String(product.lebar_cm) : "",
+    tinggi_cm: product?.tinggi_cm ? String(product.tinggi_cm) : "",
   });
   // Produk baru: default disewakan. Edit: aktif kalau ada harga & stok.
   const [rentEnabled, setRentEnabled] = useState(
@@ -193,19 +197,36 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
     if (form.gambar.trim() && !isHttpsUrl(form.gambar.trim())) {
       return "URL gambar harus diawali https://";
     }
+    if (sellEnabled) {
+      const berat = Number(form.berat_gram);
+      if (!Number.isInteger(berat) || berat < 1 || berat > 50_000) {
+        return "Berat paket harus 1 - 50.000 gram.";
+      }
+      const dims = [form.panjang_cm, form.lebar_cm, form.tinggi_cm].filter(Boolean);
+      if (dims.length > 0 && dims.length < 3) {
+        return "Isi panjang, lebar, dan tinggi paket sekaligus, atau kosongkan ketiganya.";
+      }
+    }
     return null;
   };
+
+  const dimension = (value: string) => (value ? Number(value) : null);
 
   const buildPayload = (): ProductInput => ({
     nama_kamera: form.nama_kamera.trim(),
     kategori: form.kategori,
     deskripsi: form.deskripsi.trim() || undefined,
     gambar: form.gambar.trim() || undefined,
-    // Backend belum bisa mengosongkan harga, jadi "tidak disewakan/dijual" = stok 0
     stok_sewa: rentEnabled ? Number(form.stok_sewa) : 0,
     stok_jual: sellEnabled ? Number(form.stok_jual) : 0,
     harga_sewa_per_hari: rentEnabled ? Number(form.harga_sewa) : undefined,
     harga_jual: sellEnabled ? Number(form.harga_jual) : undefined,
+    ...(sellEnabled && {
+      berat_gram: Number(form.berat_gram),
+      panjang_cm: dimension(form.panjang_cm),
+      lebar_cm: dimension(form.lebar_cm),
+      tinggi_cm: dimension(form.tinggi_cm),
+    }),
   });
 
   const handleSubmit = async (event: FormEvent) => {
@@ -361,6 +382,71 @@ export default function ProductForm({ mode, product }: ProductFormProps) {
           stock={form.stok_jual}
           onChange={handleChange}
         />
+
+        {sellEnabled && (
+          <fieldset className="rounded-2xl border border-gray-200 p-4">
+            <legend className="px-1 text-sm font-semibold text-gray-900">
+              Paket untuk pengiriman kurir
+            </legend>
+            <p className="mb-4 text-sm text-gray-500">
+              Dipakai untuk menghitung ongkir saat pembeli memilih kirim via kurir.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-4">
+              <FormField
+                label="Berat (gram)"
+                name="berat_gram"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={50000}
+                step={1}
+                value={form.berat_gram}
+                onChange={handleChange}
+                required
+                placeholder="1000"
+              />
+              <FormField
+                label="Panjang (cm)"
+                name="panjang_cm"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={200}
+                step={1}
+                value={form.panjang_cm}
+                onChange={handleChange}
+                required={false}
+                placeholder="Opsional"
+              />
+              <FormField
+                label="Lebar (cm)"
+                name="lebar_cm"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={200}
+                step={1}
+                value={form.lebar_cm}
+                onChange={handleChange}
+                required={false}
+                placeholder="Opsional"
+              />
+              <FormField
+                label="Tinggi (cm)"
+                name="tinggi_cm"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={200}
+                step={1}
+                value={form.tinggi_cm}
+                onChange={handleChange}
+                required={false}
+                placeholder="Opsional"
+              />
+            </div>
+          </fieldset>
+        )}
       </div>
 
       <div className="space-y-5">

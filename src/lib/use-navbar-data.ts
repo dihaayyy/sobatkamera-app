@@ -140,9 +140,7 @@ export function useNavbarData() {
     markAllNotificationsRead: async () => {
       await markAllNotificationsReadMutation.mutateAsync().catch(() => undefined);
     },
-    addToCart: async (input: AddToCartRequest) => {
-      await addToCartMutation.mutateAsync(input);
-    },
+    addToCart: (input: AddToCartRequest) => addToCartMutation.mutateAsync(input),
     removeCartItem: async (id: string) => {
       await removeCartItemMutation.mutateAsync(id);
     },

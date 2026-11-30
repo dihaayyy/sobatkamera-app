@@ -48,6 +48,16 @@ export const latestRentalId = async (buyerEmail: string) => {
   return rows[0]?.id ?? null;
 };
 
+export const latestSaleId = async (buyerEmail: string) => {
+  const { rows } = await db().query<{ id: string }>(
+    `SELECT s.sale_transaction_id AS id FROM "SaleTransaction" s
+     JOIN "User" u ON u.user_id = s.user_id
+     WHERE u.email = $1 ORDER BY s.created_at DESC LIMIT 1`,
+    [buyerEmail],
+  );
+  return rows[0]?.id ?? null;
+};
+
 // Hapus semua data milik akun E2E. Filter selalu berupa daftar id yang konkret
 // (tidak pernah kosong/undefined), supaya tidak ada DELETE tanpa batas.
 export const cleanupE2EData = async () => {
@@ -84,6 +94,11 @@ export const cleanupE2EData = async () => {
       [userIds],
     );
     await client.query(`DELETE FROM "Payment" WHERE user_id = ANY($1)`, [userIds]);
+    // Paket kurir (beserta event webhook-nya, cascade)
+    await client.query(
+      `DELETE FROM "Shipment" WHERE buyer_id = ANY($1) OR seller_id = ANY($1)`,
+      [userIds],
+    );
     await client.query(`DELETE FROM "Product" WHERE owner_id = ANY($1)`, [userIds]);
     await client.query(`DELETE FROM "User" WHERE user_id = ANY($1)`, [userIds]);
     await client.query("COMMIT");

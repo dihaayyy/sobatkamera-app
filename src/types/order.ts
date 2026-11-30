@@ -1,7 +1,9 @@
 // Pesanan milik pembeli yang login (GET /rentals/my-rentals, GET /sales/my-purchases)
 import type { PaginationMeta } from "@/types/product";
 import type {
+  ApiShipment,
   FulfillmentStatus,
+  ShippingMethod,
   TransactionStatus,
 } from "@/services/transaction.service";
 import type { DepositStatus } from "@/types/seller";
@@ -45,7 +47,9 @@ export type ApiMyRental = MyOrderBase & {
 
 export type ApiMyPurchase = MyOrderBase & {
   sale_transaction_id: string;
+  shipping_method?: ShippingMethod;
   shipping_address: string | null;
+  shipment?: ApiShipment | null; // paket kurir; null = ambil di toko
 };
 
 export type MyRentalList = { rentals: ApiMyRental[]; meta: PaginationMeta };

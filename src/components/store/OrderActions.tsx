@@ -5,8 +5,10 @@ import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { sellerService } from "@/services/seller.service";
+import { shippingService } from "@/services/shipping.service";
 import type {
   FulfillmentStatus,
+  ShippingStatus,
   TransactionStatus,
 } from "@/services/transaction.service";
 import type { DepositStatus } from "@/types/seller";
@@ -22,6 +24,15 @@ type OrderActionsProps = {
   // Khusus sewa
   hasDeposit?: boolean;
   depositStatus?: DepositStatus;
+  // Khusus beli via kurir: aksi berlaku untuk seluruh paket
+  courier?: {
+    shipmentId: string;
+    status: ShippingStatus;
+    itemCount: number;
+    cod: boolean;
+    codRemitted: boolean;
+    simulation: boolean; // agregator simulasi: tampilkan tombol "kurir palsu"
+  };
 };
 
 type Action = {
@@ -33,8 +44,86 @@ type Action = {
   run: () => Promise<unknown>;
 };
 
+const SIMULATED_NEXT: Partial<Record<ShippingStatus, string>> = {
+  booked: "Simulasi: kurir menjemput paket",
+  picked_up: "Simulasi: paket dalam perjalanan",
+  in_transit: "Simulasi: paket sampai",
+};
+
+function courierActions({
+  id,
+  status,
+  paid,
+  payOnDelivery,
+  onlinePayment,
+  courier,
+}: OrderActionsProps & { courier: NonNullable<OrderActionsProps["courier"]> }): Action[] {
+  const setStatus = (next: TransactionStatus) => () => sellerService.setOrderStatus("beli", id, next);
+  const simulate = (outcome: "next" | "return") => () =>
+    shippingService.simulate(courier.shipmentId, outcome);
+  const items = `${courier.itemCount} barang`;
+  const actions: Action[] = [];
+
+  if (status === "pending") {
+    // Bayar online: tunggu lunas dulu sebelum paket bisa diterima
+    if (paid || payOnDelivery || !onlinePayment) {
+      actions.push({
+        key: "accept",
+        label: `Terima Paket (${items})`,
+        primary: true,
+        confirm: `Terima paket berisi ${items}? Order kurir dan resi akan dibuat.`,
+        run: setStatus("confirmed"),
+      });
+    }
+    actions.push({
+      key: "reject",
+      label: "Tolak Paket",
+      danger: true,
+      confirm: `Tolak seluruh paket (${items})? Semua pesanannya dibatalkan dan stok dikembalikan.`,
+      run: setStatus("cancelled"),
+    });
+  }
+
+  if (status === "confirmed") {
+    if (courier.status === "delivered" && paid) {
+      actions.push({
+        key: "complete",
+        label: "Tandai Selesai",
+        primary: true,
+        confirm: `Selesaikan semua pesanan di paket ini (${items})?`,
+        run: setStatus("completed"),
+      });
+    }
+
+    if (courier.simulation) {
+      const next =
+        SIMULATED_NEXT[courier.status] ??
+        (courier.status === "delivered" && courier.cod && !courier.codRemitted
+          ? "Simulasi: dana COD diteruskan"
+          : null);
+      if (next) actions.push({ key: "sim-next", label: next, run: simulate("next") });
+      if (courier.status === "picked_up" || courier.status === "in_transit") {
+        actions.push({
+          key: "sim-return",
+          label: courier.cod ? "Simulasi: COD ditolak, paket retur" : "Simulasi: paket retur",
+          danger: true,
+          confirm: "Simulasikan paket kembali ke toko? Pesanan dibatalkan dan stok dikembalikan.",
+          run: simulate("return"),
+        });
+      }
+    }
+  }
+
+  return actions;
+}
+
 // Tombol aksi penjual.
-function nextActions({
+function nextActions(props: OrderActionsProps): Action[] {
+  if (props.courier) return courierActions({ ...props, courier: props.courier });
+  return pickupActions(props);
+}
+
+function pickupActions({
   type,
   id,
   status,

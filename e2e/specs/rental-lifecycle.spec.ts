@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { latestRentalId } from "../support/db";
 import {
   dateFromToday,
@@ -7,6 +8,13 @@ import {
   test,
   uniqueName,
 } from "../support/fixtures";
+
+const fillRentalDates = (page: Page, startInDays: number, endInDays: number) =>
+  expect(async () => {
+    await page.getByLabel("Mulai").fill(dateFromToday(startInDays));
+    await page.getByLabel("Selesai").fill(dateFromToday(endInDays));
+    await expect(page.getByText(`× ${endInDays - startInDays} hari`)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
 
 test.describe("Siklus sewa (bayar di tempat)", () => {
   test("penyewa memesan, penjual memproses sampai selesai, penyewa memberi ulasan", async ({
@@ -30,9 +38,7 @@ test.describe("Siklus sewa (bayar di tempat)", () => {
     await page.goto(`/product/${productId}`);
     await expect(page.getByText(/dalam jangkauan sewa/)).toBeVisible();
 
-    await page.getByLabel("Mulai").fill(dateFromToday(3));
-    await page.getByLabel("Selesai").fill(dateFromToday(5));
-    await expect(page.getByText(/× 2 hari/)).toBeVisible();
+    await fillRentalDates(page, 3, 5);
     await page.getByLabel("Metode pembayaran").selectOption("bayar_di_tempat");
     await page.getByRole("button", { name: "Sewa Sekarang" }).click();
 
@@ -116,8 +122,7 @@ test.describe("Siklus sewa (bayar di tempat)", () => {
 
     const book = async (target: typeof page) => {
       await target.goto(`/product/${productId}`);
-      await target.getByLabel("Mulai").fill(dateFromToday(10));
-      await target.getByLabel("Selesai").fill(dateFromToday(12));
+      await fillRentalDates(target, 10, 12);
       await target.getByLabel("Metode pembayaran").selectOption("bayar_di_tempat");
       await target.getByRole("button", { name: "Sewa Sekarang" }).click();
     };

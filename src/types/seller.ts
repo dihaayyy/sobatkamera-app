@@ -1,7 +1,9 @@
 // Data mentah dari endpoint khusus penjual (pesanan masuk, komplain, ulasan).
 import type { PaginationMeta } from "@/types/product";
 import type {
+  ApiShipment,
   FulfillmentStatus,
+  ShippingMethod,
   TransactionStatus,
 } from "@/services/transaction.service";
 
@@ -43,7 +45,9 @@ export type ApiOwnerRental = OrderBase & {
 // GET /sales/my-products-sales
 export type ApiOwnerSale = OrderBase & {
   sale_transaction_id: string;
+  shipping_method: ShippingMethod;
   shipping_address: string | null;
+  shipment: ApiShipment | null; // paket kurir; null = ambil di toko
   product: {
     product_id: string;
     nama_kamera: string;

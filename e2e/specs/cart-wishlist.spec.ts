@@ -1,7 +1,7 @@
 import { expect, signIn, test, uniqueName } from "../support/fixtures";
 
 test.describe("Keranjang & wishlist", () => {
-  test("pembeli menambah produk ke keranjang lalu checkout (bayar di tempat)", async ({
+  test("pembeli menambah produk ke keranjang lalu checkout (ambil & bayar di toko)", async ({
     browser,
     page,
     context,
@@ -23,7 +23,11 @@ test.describe("Keranjang & wishlist", () => {
 
     await page.goto("/cart");
     await expect(page.getByText(productName)).toBeVisible();
-    await page.getByLabel("Alamat pengiriman").fill("Jl. Dago No. 45, Coblong, Kota Bandung 40135");
+    // Default-nya kirim via kurir (lihat courier-checkout.spec); di sini diambil di toko
+    // Radio-nya tersembunyi secara visual; pembeli mengklik kartu labelnya
+    await page.locator("label").filter({ hasText: "Ambil di toko" }).click();
+    await expect(page.getByRole("radio", { name: "Ambil di toko" })).toBeChecked();
+    await expect(page.getByLabel("Alamat pengiriman")).toHaveCount(0);
     await page.getByLabel("Metode pembayaran").selectOption("bayar_di_tempat");
     await page.getByRole("button", { name: /Checkout \(1\)/ }).click();
 
@@ -36,7 +40,8 @@ test.describe("Keranjang & wishlist", () => {
     await sellerPage.goto("/store/orders?type=beli"); // tab "Penjualan"; default-nya tab Sewa
     const order = sellerPage.getByRole("listitem").filter({ hasText: productName });
     await expect(order).toContainText(buyer.name);
-    await expect(order).toContainText("Jl. Dago No. 45");
+    await expect(order).toContainText("Ambil di toko");
+    await expect(order).toContainText("Bayar saat ambil di toko");
     await sellerContext.close();
 
     await page.goto("/cart");

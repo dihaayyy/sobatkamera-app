@@ -8,8 +8,10 @@ import {
   CalendarClock,
   CircleCheckBig,
   CircleX,
+  ClipboardCheck,
   MessageSquareWarning,
   Package,
+  ShoppingBag,
   Star,
   Store,
   Truck,
@@ -25,6 +27,7 @@ import {
   formatRupiah,
 } from "@/lib/format";
 import type { NotificationItem, OrderStatus } from "@/lib/navbar-data";
+import { SHIPPING_STATUS_LABEL } from "@/services/transaction.service";
 
 const ORDER_STATUS: Record<
   OrderStatus,
@@ -87,6 +90,44 @@ export function describeNotification(item: NotificationItem) {
       icon: CircleX,
       iconClass: "bg-red-100 text-red-700",
       title: `Produk ditolak${item.note ? `: ${item.note}` : ""}`,
+      detail: null,
+    };
+  }
+
+  if (item.type === "product_pending_review") {
+    return {
+      icon: ClipboardCheck,
+      iconClass: "bg-amber-100 text-amber-700",
+      title: item.note
+        ? "Produk diajukan ulang, menunggu verifikasi"
+        : "Produk baru menunggu verifikasi",
+      detail: null,
+    };
+  }
+
+  if (item.type === "new_order") {
+    return {
+      icon: ShoppingBag,
+      iconClass: "bg-blue-100 text-blue-700",
+      title: `Pesanan ${kind.toLowerCase()} baru${item.amount ? ` · ${formatRupiah(item.amount)}` : ""}${
+        item.deadline ? " (menunggu pembayaran online)" : ""
+      }`,
+      detail: null,
+    };
+  }
+
+  if (item.type === "shipping_update") {
+    const failed = item.shippingStatus === "returned" || item.shippingStatus === "cancelled";
+    return {
+      icon: failed ? XCircle : item.shippingStatus === "delivered" ? CircleCheckBig : Truck,
+      iconClass: failed
+        ? "bg-red-100 text-red-700"
+        : item.shippingStatus === "delivered"
+          ? "bg-green-100 text-green-700"
+          : "bg-indigo-100 text-indigo-700",
+      title: `Paket: ${item.shippingStatus ? SHIPPING_STATUS_LABEL[item.shippingStatus] : "status diperbarui"}${
+        item.note ? ` · resi ${item.note}` : ""
+      }`,
       detail: null,
     };
   }

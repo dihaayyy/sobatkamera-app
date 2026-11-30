@@ -10,6 +10,7 @@ export type ApiStore = {
   longitude: number | null;
   radius_sewa_km: number;
   alamat: string | null;
+  kode_pos?: string | null; // asal pengiriman kurir
   deskripsi: string | null;
   no_whatsapp: string | null; // format 628xxx
   is_active: boolean;
@@ -46,11 +47,12 @@ export type StoreInput = {
   longitude: number;
   radius_sewa_km?: number;
   alamat?: string;
+  kode_pos?: string;
   deskripsi?: string;
   no_whatsapp?: string;
 };
 
-type ClearableField = "alamat" | "deskripsi" | "no_whatsapp";
+type ClearableField = "alamat" | "kode_pos" | "deskripsi" | "no_whatsapp";
 
 // Saat update, null = kosongkan field opsional
 export type StoreUpdateInput = Partial<

@@ -1,5 +1,6 @@
 import type { ApiStore } from "@/types/store";
 import type { PaginationMeta } from "@/types/product";
+import type { ShippingStatus } from "@/services/transaction.service";
 
 type ApiUserSummary = { user_id: string; name: string; fullname: string | null };
 
@@ -18,7 +19,10 @@ export type ApiNotificationType =
   | "review_received"
   | "complaint_received"
   | "product_published"
-  | "product_rejected";
+  | "product_rejected"
+  | "product_pending_review" // untuk admin
+  | "new_order" // untuk penjual
+  | "shipping_update"; // untuk pembeli: status paket kurir
 
 export type ApiFulfillmentStatus = "diproses" | "siap_diambil" | "diantar" | "sampai";
 
@@ -31,7 +35,8 @@ export type ApiNotification = {
   deadline: string | null;
   amount: string | null;
   rating: number | null; // review_received
-  note: string | null; // bisa untuk isi ulasan, masalah komplain, dan alasan produk ditolak
+  note: string | null; // bisa untuk isi ulasan, masalah komplain, alasan produk ditolak, atau resi
+  shipping_status?: ShippingStatus | null; // shipping_update
   is_read: boolean;
   created_at: string;
   rental_transaction_id: string | null;

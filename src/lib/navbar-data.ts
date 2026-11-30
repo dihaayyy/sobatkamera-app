@@ -3,6 +3,7 @@
 
 import { navbarService } from "@/services/navbar.service";
 import type { ApiStore } from "@/types/store";
+import type { ShippingStatus } from "@/services/transaction.service";
 import {
   mapCartItem,
   mapComplaint,
@@ -24,7 +25,10 @@ export type NotificationType =
   | "review_received"
   | "complaint_received"
   | "product_published"
-  | "product_rejected";
+  | "product_rejected"
+  | "product_pending_review" // untuk admin -> produk menunggu verifikasi
+  | "new_order" // untuk penjual -> pesanan baru masuk
+  | "shipping_update"; // untuk pembeli -> status paket kurir
 
 export type NotificationItem = {
   id: string;
@@ -35,7 +39,8 @@ export type NotificationItem = {
   deadline?: string; // untuk type tenggat & payment_expired
   amount?: number; // untuk tenggat pembayaran
   rating?: number; // untuk ulasan baru
-  note?: string; // isi ulasan / masalah komplain / alasan produk ditolak
+  note?: string; // isi ulasan / masalah komplain / alasan produk ditolak / resi
+  shippingStatus?: ShippingStatus; // untuk shipping_update
   createdAt: string;
   read: boolean;
   href: string;

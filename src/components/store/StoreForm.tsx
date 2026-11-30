@@ -53,6 +53,7 @@ export default function StoreForm({ mode, store }: StoreFormProps) {
     kota: store?.provinsi ? store.kota : "",
     radius_sewa_km: String(store?.radius_sewa_km ?? DEFAULT_RADIUS_KM),
     alamat: store?.alamat ?? "",
+    kode_pos: store?.kode_pos ?? "",
     deskripsi: store?.deskripsi ?? "",
     no_whatsapp: displayWhatsapp(store?.no_whatsapp ?? null),
   });
@@ -186,6 +187,7 @@ export default function StoreForm({ mode, store }: StoreFormProps) {
           nama_toko: form.nama_toko.trim(),
           ...locationFields,
           alamat: optional(form.alamat),
+          kode_pos: optional(form.kode_pos),
           deskripsi: optional(form.deskripsi),
           no_whatsapp: optional(form.no_whatsapp),
         });
@@ -200,6 +202,7 @@ export default function StoreForm({ mode, store }: StoreFormProps) {
         nama_toko: form.nama_toko.trim(),
         ...locationFields,
         alamat: clearable(form.alamat),
+        kode_pos: clearable(form.kode_pos),
         deskripsi: clearable(form.deskripsi),
         no_whatsapp: clearable(form.no_whatsapp),
       });
@@ -334,6 +337,19 @@ export default function StoreForm({ mode, store }: StoreFormProps) {
           </div>
         )}
       </div>
+
+      <FormField
+        label="Kode pos toko"
+        name="kode_pos"
+        inputMode="numeric"
+        value={form.kode_pos}
+        onChange={handleChange}
+        required={false}
+        pattern="\d{5}"
+        maxLength={5}
+        placeholder="40135"
+        hint="Asal pengiriman saat pembeli memilih kirim via kurir (dipakai bersama titik di peta)."
+      />
 
       <FormField
         label="Nomor WhatsApp"

@@ -2,10 +2,11 @@ import { ApiError, apiFetch } from "@/lib/api";
 import type { Coordinates } from "@/lib/buyer-location";
 import type { ApiCart, ApiCartItem } from "@/types/navbar-api";
 import type {
+  CheckoutPaymentMethod,
   OnlinePaymentStart,
-  PaymentMethod,
   RentalTransaction,
   SaleTransaction,
+  ShippingMethod,
 } from "@/services/transaction.service";
 
 export const MAX_CHECKOUT_ITEMS = 20;
@@ -16,9 +17,18 @@ export type CheckoutRequest = {
     tanggal_mulai?: string; // wajib untuk sewa
     expected_price?: number; // harga satuan yang tampil - ditolak (409) kalau sudah berubah
   }[];
-  payment_method: PaymentMethod;
-  shipping_address?: string; // wajib kalau ada item beli
-  buyer_location?: Coordinates; // wajib kalau ada sewa dari toko yang membatasi jangkauan
+  payment_method: CheckoutPaymentMethod;
+  // Item beli: ambil di toko (default) atau kurir (alamat, kode pos, dan kurir per toko wajib)
+  shipping_method?: ShippingMethod;
+  shipping_address?: string;
+  shipping_postal_code?: string;
+  couriers?: {
+    seller_id: string;
+    courier_code: string;
+    service_code: string;
+    expected_cost?: number; // ditolak (409) kalau ongkir sudah berubah
+  }[];
+  buyer_location?: Coordinates; // jangkauan sewa & perkiraan jarak kurir
 };
 
 export type PriceChange = {
@@ -38,7 +48,8 @@ export function priceChangesOf(error: unknown): PriceChange[] | null {
 export type CheckoutResult = {
   rentals: RentalTransaction[];
   sales: SaleTransaction[];
-  total_due: number; // biaya sewa + deposit + harga beli
+  shipping_total: number; // ongkir semua paket kurir
+  total_due: number; // biaya sewa + deposit + harga beli + ongkir
   payment: OnlinePaymentStart | null; // satu tagihan Xendit untuk semua pesanan
 };
 

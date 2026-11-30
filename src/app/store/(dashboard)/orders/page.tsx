@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarRange, MapPin, Receipt, UserRound } from "lucide-react";
+import { CalendarRange, MapPin, Receipt, Store, Truck, UserRound } from "lucide-react";
 import OrderActions from "@/components/store/OrderActions";
 import {
   EmptyState,
@@ -18,7 +18,10 @@ import { orderCode } from "@/lib/navbar-mappers";
 import { getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
 import { sellerService } from "@/services/seller.service";
 import {
+  SHIPPING_STATUS_LABEL,
+  isCodCourier,
   isOnlinePayment,
+  type ApiShipment,
   type FulfillmentStatus,
   type TransactionStatus,
 } from "@/services/transaction.service";
@@ -74,6 +77,9 @@ type Order = {
   deposit?: { amount: number; status: DepositStatus };
   // beli
   shippingAddress?: string | null;
+  // beli via kurir: satu kartu per paket (semua produk dari toko ini dalam satu checkout)
+  shipment?: ApiShipment | null;
+  codCourier?: boolean;
 };
 
 const fromRental = (rental: ApiOwnerRental): Order => ({
@@ -94,28 +100,57 @@ const fromRental = (rental: ApiOwnerRental): Order => ({
     : undefined,
 });
 
-const fromSale = (sale: ApiOwnerSale): Order => ({
-  type: "beli",
-  id: sale.sale_transaction_id,
-  productName: sale.product.nama_kamera,
-  buyer: sale.user.fullname || sale.user.name,
-  total: Number(sale.total_harga),
-  status: sale.status,
-  fulfillment: sale.fulfillment_status,
-  paidAt: sale.paid_at,
-  paymentDeadline: sale.payment_deadline,
-  onlinePayment: isOnlinePayment(sale.payment_method),
-  createdAt: sale.created_at,
-  shippingAddress: sale.shipping_address,
-});
+const fromSale = (sale: ApiOwnerSale): Order => {
+  const { shipment } = sale;
+  // Paket kurir: nama semua produk & total barang + ongkir
+  const items = shipment?.sales.filter((item) => item.status !== "cancelled" || sale.status === "cancelled");
+  return {
+    type: "beli",
+    id: sale.sale_transaction_id,
+    productName: items?.length
+      ? items.map((item) => item.product.nama_kamera).join(", ")
+      : sale.product.nama_kamera,
+    buyer: sale.user.fullname || sale.user.name,
+    total: shipment && items
+      ? items.reduce((sum, item) => sum + Number(item.total_harga), 0) + Number(shipment.shipping_cost)
+      : Number(sale.total_harga),
+    status: sale.status,
+    fulfillment: sale.fulfillment_status,
+    paidAt: sale.paid_at,
+    paymentDeadline: sale.payment_deadline,
+    onlinePayment: isOnlinePayment(sale.payment_method),
+    createdAt: sale.created_at,
+    shippingAddress: shipment
+      ? `${shipment.destination_address} (${shipment.destination_postal_code})`
+      : sale.shipping_address,
+    shipment,
+    codCourier: isCodCourier(sale.payment_method),
+  };
+};
+
+// Pesanan di paket yang sama cukup tampil sekali
+const onePerPackage = (sales: ApiOwnerSale[]) => {
+  const seen = new Set<string>();
+  return sales.filter((sale) => {
+    if (!sale.shipment) return true;
+    if (seen.has(sale.shipment.shipment_id)) return false;
+    seen.add(sale.shipment.shipment_id);
+    return true;
+  });
+};
 
 function paymentText(order: Order) {
   const via = order.onlinePayment ? " online" : "";
+  if (order.codCourier) {
+    return order.paidAt
+      ? `COD lunas · dana diteruskan ${formatDateTime(order.paidAt)}`
+      : "COD · dibayar pembeli ke kurir saat paket sampai";
+  }
   if (order.paidAt) return `Sudah dibayar${via} · ${formatDateTime(order.paidAt)}`;
   if (order.paymentDeadline) {
     return `Menunggu pembayaran${via} · tenggat ${formatDateTime(order.paymentDeadline)}`;
   }
-  return "Bayar di tempat";
+  return "Bayar saat ambil di toko";
 }
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -153,7 +188,7 @@ export default async function StoreOrdersPage({
       meta = result.meta;
     } else {
       const result = await sellerService.sales(query, token);
-      orders = result.sales.map(fromSale);
+      orders = onePerPackage(result.sales).map(fromSale);
       meta = result.meta;
     }
   } catch (error) {
@@ -237,6 +272,27 @@ export default async function StoreOrdersPage({
                         <dd>{order.period}</dd>
                       </div>
                     )}
+                    {order.type === "beli" && !order.shipment && (
+                      <div className="flex items-center gap-2">
+                        <Store className="h-4 w-4 text-gray-400" />
+                        <dt className="sr-only">Pengiriman</dt>
+                        <dd>Ambil di toko</dd>
+                      </div>
+                    )}
+                    {order.shipment && (
+                      <div className="flex items-start gap-2 sm:col-span-2">
+                        <Truck className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
+                        <dt className="sr-only">Kurir</dt>
+                        <dd>
+                          {order.shipment.courier_name} {order.shipment.courier_service_name} ·
+                          ongkir {formatRupiah(Number(order.shipment.shipping_cost))} ·{" "}
+                          {order.shipment.sales.length} barang ·{" "}
+                          {order.shipment.tracking_number
+                            ? `Resi ${order.shipment.tracking_number}`
+                            : "resi dibuat setelah paket diterima"}
+                        </dd>
+                      </div>
+                    )}
                     {order.shippingAddress && (
                       <div className="flex items-start gap-2 sm:col-span-2">
                         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
@@ -248,8 +304,12 @@ export default async function StoreOrdersPage({
 
                   <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600">
                     <span>{paymentText(order)}</span>
-                    {order.status === "confirmed" && (
-                      <span>Pengiriman: {FULFILLMENT_LABEL[order.fulfillment]}</span>
+                    {order.shipment ? (
+                      <span>Status paket: {SHIPPING_STATUS_LABEL[order.shipment.status]}</span>
+                    ) : (
+                      order.status === "confirmed" && (
+                        <span>Pengiriman: {FULFILLMENT_LABEL[order.fulfillment]}</span>
+                      )
                     )}
                     {order.deposit && (
                       <span>
@@ -268,6 +328,18 @@ export default async function StoreOrdersPage({
                     onlinePayment={order.onlinePayment}
                     hasDeposit={Boolean(order.deposit)}
                     depositStatus={order.deposit?.status}
+                    courier={
+                      order.shipment
+                        ? {
+                            shipmentId: order.shipment.shipment_id,
+                            status: order.shipment.status,
+                            itemCount: order.shipment.sales.length,
+                            cod: order.shipment.is_cod,
+                            codRemitted: Boolean(order.shipment.cod_remitted_at),
+                            simulation: order.shipment.provider === "mock",
+                          }
+                        : undefined
+                    }
                   />
                 </li>
               );

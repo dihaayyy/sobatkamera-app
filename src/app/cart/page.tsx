@@ -12,8 +12,14 @@ import type { ApiCartItem } from "@/types/navbar-api";
 
 export const metadata: Metadata = { title: "Keranjang - SobatKamera" };
 
-export default async function CartPage() {
+export default async function CartPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const buyer = parseBuyerLocation((await cookies()).get(BUYER_LOCATION_COOKIE)?.value);
+  const pilih = (await searchParams).pilih;
+  const preselected = typeof pilih === "string" && pilih ? [pilih] : undefined;
   let items: ApiCartItem[] = [];
   let errorMessage: string | null = null;
   try {
@@ -40,7 +46,7 @@ export default async function CartPage() {
             {errorMessage ? (
               <ErrorState message={errorMessage} />
             ) : (
-              <CartCheckout items={items} buyerLocation={buyer} />
+              <CartCheckout items={items} buyerLocation={buyer} preselected={preselected} />
             )}
           </div>
         </div>

@@ -129,7 +129,6 @@ export default function ProductActions({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     PAYMENT_METHODS[0].value
   );
-  const [address, setAddress] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -243,8 +242,16 @@ export default function ProductActions({
       setError(dateError);
       return;
     }
-    if (mode === "beli" && address.trim().length < 10) {
-      setError("Alamat pengiriman minimal 10 karakter.");
+
+    if (mode === "beli") {
+      setIsSubmitting(true);
+      try {
+        const item = await addToCart({ product_id: productId, mode });
+        router.push(`/cart?pilih=${encodeURIComponent(item.cart_item_id)}`);
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : "Gagal melanjutkan ke checkout.");
+        setIsSubmitting(false);
+      }
       return;
     }
 
@@ -257,49 +264,28 @@ export default function ProductActions({
 
     setIsSubmitting(true);
     try {
-      if (mode === "sewa") {
-        const rental = await transactionService.createRental(
-          {
-            product_id: productId,
-            tanggal_mulai: startDate,
-            tanggal_selesai: endDate,
-            payment_method: paymentMethod,
-            ...(buyerLocation && { buyer_location: buyerLocation }),
-          },
-          token
-        );
-        if (rental.payment) {
-          continueToPayment(rental.payment, `/orders/sewa/${rental.rental_transaction_id}`);
-          return;
-        }
-        // Sama dengan tagihan backend: biaya sewa + deposit
-        const deposit = Number(rental.deposit_amount ?? 0);
-        setSuccess(
-          `Pesanan sewa dibuat dengan total ${formatRupiah(
-            Number(rental.total_harga) + deposit
-          )} (sudah termasuk deposit ${formatRupiah(deposit)}). ${paymentNote(
-            rental.payment_deadline
-          )}`
-        );
-      } else {
-        const sale = await transactionService.createSale(
-          {
-            product_id: productId,
-            shipping_address: address.trim(),
-            payment_method: paymentMethod,
-          },
-          token
-        );
-        if (sale.payment) {
-          continueToPayment(sale.payment, `/orders/beli/${sale.sale_transaction_id}`);
-          return;
-        }
-        setSuccess(
-          `Pesanan pembelian dibuat dengan total ${formatRupiah(
-            Number(sale.total_harga)
-          )}. ${paymentNote(sale.payment_deadline)}`
-        );
+      const rental = await transactionService.createRental(
+        {
+          product_id: productId,
+          tanggal_mulai: startDate,
+          tanggal_selesai: endDate,
+          payment_method: paymentMethod,
+          ...(buyerLocation && { buyer_location: buyerLocation }),
+        },
+        token
+      );
+      if (rental.payment) {
+        continueToPayment(rental.payment, `/orders/sewa/${rental.rental_transaction_id}`);
+        return;
       }
+      const deposit = Number(rental.deposit_amount ?? 0);
+      setSuccess(
+        `Pesanan sewa dibuat dengan total ${formatRupiah(
+          Number(rental.total_harga) + deposit
+        )} (sudah termasuk deposit ${formatRupiah(deposit)}). ${paymentNote(
+          rental.payment_deadline
+        )}`
+      );
       // Muat ulang data server supaya stok terbaru tampil,
       // dan navbar supaya notifikasi tenggat pembayaran langsung muncul
       router.refresh();
@@ -424,38 +410,31 @@ export default function ProductActions({
                 <span>Harga</span>
                 <span>{formatRupiah(sellPrice ?? 0)}</span>
               </div>
-              <label className="block">
-                <span className="mb-1 block text-sm font-medium text-gray-900">
-                  Alamat pengiriman
-                </span>
-                <textarea
-                  required
-                  rows={3}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Nama jalan, nomor rumah, kecamatan, kota, kode pos"
-                  className={inputClass}
-                />
-              </label>
+              <p className="text-xs text-gray-500">
+                Pilih kirim via kurir (JNE, J&amp;T, SPX, dll., bisa COD) atau ambil di toko di
+                halaman checkout.
+              </p>
             </>
           )}
 
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium text-gray-900">
-              Metode pembayaran
-            </span>
-            <select
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-              className={inputClass}
-            >
-              {PAYMENT_METHODS.map((method) => (
-                <option key={method.value} value={method.value}>
-                  {method.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {mode === "sewa" && (
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-gray-900">
+                Metode pembayaran
+              </span>
+              <select
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                className={inputClass}
+              >
+                {PAYMENT_METHODS.map((method) => (
+                  <option key={method.value} value={method.value}>
+                    {method.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           {error && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

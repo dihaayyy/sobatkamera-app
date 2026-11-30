@@ -34,6 +34,12 @@ function notificationHref(item: ApiNotification) {
       return `/product/${item.product.product_id}`;
     case "product_rejected":
       return `/store/products/${item.product.product_id}/edit`;
+    case "product_pending_review":
+      return "/admin/products";
+    case "new_order":
+      return item.transaction_type === "beli" ? "/store/orders?type=beli" : "/store/orders";
+    case "shipping_update":
+      return item.sale_transaction_id ? `/orders/beli/${item.sale_transaction_id}` : "/orders?type=beli";
     case "deposit_refunded":
       return item.rental_transaction_id ? `/orders/sewa/${item.rental_transaction_id}` : "/orders";
     default:
@@ -52,6 +58,7 @@ export function mapNotification(item: ApiNotification): NotificationItem {
     amount: toNumber(item.amount),
     rating: item.rating ?? undefined,
     note: item.note ?? undefined,
+    shippingStatus: item.shipping_status ?? undefined,
     createdAt: item.created_at,
     read: item.is_read,
     href: notificationHref(item),

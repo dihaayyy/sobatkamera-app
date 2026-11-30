@@ -49,6 +49,11 @@ export type ApiProduct = {
   // Prisma Decimal dikirim sebagai string
   harga_sewa_per_hari: string | null;
   harga_jual: string | null;
+  // Untuk ongkir kurir (produk jual)
+  berat_gram?: number;
+  panjang_cm?: number | null;
+  lebar_cm?: number | null;
+  tinggi_cm?: number | null;
   status: ProductStatus;
   rejection_reason: string | null; // Alasan penolakan terakhir; tetap ada saat produk diajukan ulang (menunggu verifikasi)
   created_at: string;
@@ -90,6 +95,10 @@ export type ProductInput = {
   stok_jual: number;
   harga_sewa_per_hari?: number;
   harga_jual?: number;
+  berat_gram?: number;
+  panjang_cm?: number | null; // null = kosongkan
+  lebar_cm?: number | null;
+  tinggi_cm?: number | null;
 };
 
 // Nama yang ditampilkan sebagai penjual: nama toko, atau nama akun untuk data lama

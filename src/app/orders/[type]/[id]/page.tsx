@@ -38,6 +38,7 @@ import {
 } from "@/lib/orders";
 import { getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
 import { orderService } from "@/services/order.service";
+import { SHIPPING_STATUS_LABEL, type ApiShipment } from "@/services/transaction.service";
 import type { ApiMyOrderDetail, ApiOrderComplaint } from "@/types/order";
 
 type PageProps = { params: Promise<{ type: string; id: string }> };
@@ -80,6 +81,82 @@ function SectionCard({
       <h2 className="mb-4 font-semibold text-gray-900">{title}</h2>
       {children}
     </section>
+  );
+}
+
+// Harga semua barang di paket
+const packageGoods = (shipment: ApiShipment) => {
+  const active = shipment.sales.filter((sale) => sale.status !== "cancelled");
+  return (active.length > 0 ? active : shipment.sales).reduce(
+    (sum, sale) => sum + Number(sale.total_harga),
+    0
+  );
+};
+
+// Paket kurir: kurir, resi, isi paket, dan riwayat pelacakan
+function ShipmentTracking({ shipment }: { shipment: ApiShipment }) {
+  const events = shipment.events ?? [];
+  return (
+    <div className="mt-4 rounded-xl border border-gray-200 p-4 text-sm">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-medium text-gray-900">
+            {shipment.courier_name} {shipment.courier_service_name}
+            {shipment.etd && <span className="font-normal text-gray-500"> · estimasi {shipment.etd}</span>}
+          </p>
+          <p className="mt-0.5 text-gray-600">
+            {shipment.tracking_number ? (
+              <>
+                Resi <span className="font-mono font-medium text-gray-900">{shipment.tracking_number}</span>
+              </>
+            ) : (
+              "Resi dibuat setelah toko menerima paket"
+            )}
+          </p>
+        </div>
+        <StatusBadge
+          label={SHIPPING_STATUS_LABEL[shipment.status]}
+          tone={
+            shipment.status === "delivered"
+              ? "green"
+              : shipment.status === "returned" || shipment.status === "cancelled"
+                ? "red"
+                : shipment.status === "awaiting_confirmation"
+                  ? "amber"
+                  : "blue"
+          }
+        />
+      </div>
+
+      <dl className="mt-3 space-y-1 text-gray-600">
+        <div className="flex justify-between">
+          <dt>Ongkir ({shipment.sales.length} barang dalam satu paket)</dt>
+          <dd>{formatRupiah(Number(shipment.shipping_cost))}</dd>
+        </div>
+        {shipment.is_cod && shipment.cod_amount && (
+          <div className="flex justify-between">
+            <dt>COD dibayar ke kurir</dt>
+            <dd className="font-medium text-gray-900">{formatRupiah(Number(shipment.cod_amount))}</dd>
+          </div>
+        )}
+      </dl>
+      {shipment.sales.length > 1 && (
+        <p className="mt-2 text-xs text-gray-500">
+          Isi paket: {shipment.sales.map((sale) => sale.product.nama_kamera).join(", ")}
+        </p>
+      )}
+
+      {events.length > 0 && (
+        <ol className="mt-4 space-y-2 border-l border-gray-200 pl-4">
+          {[...events].reverse().map((event) => (
+            <li key={event.event_id}>
+              <p className="text-gray-900">{event.description ?? event.status}</p>
+              <p className="text-xs text-gray-500">{formatDateTime(event.occurred_at)}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 
@@ -228,9 +305,29 @@ export default async function OrderDetailPage({ params }: PageProps) {
                     <dd className="shrink-0">{formatRupiah(order.deposit.amount)}</dd>
                   </div>
                 )}
+                {order.shipment && (
+                  <>
+                    {order.shipment.sales.length > 1 && (
+                      <div className="flex justify-between text-gray-600">
+                        <dt>Barang lain di paket yang sama</dt>
+                        <dd>{formatRupiah(packageGoods(order.shipment) - order.price)}</dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-gray-600">
+                      <dt>Ongkir {order.shipment.courier_name}</dt>
+                      <dd>{formatRupiah(Number(order.shipment.shipping_cost))}</dd>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between border-t border-gray-100 pt-1.5 font-semibold text-gray-900">
-                  <dt>Total tagihan</dt>
-                  <dd>{formatRupiah(amountDue(order))}</dd>
+                  <dt>{order.shipment ? "Total paket" : "Total tagihan"}</dt>
+                  <dd>
+                    {formatRupiah(
+                      order.shipment
+                        ? packageGoods(order.shipment) + Number(order.shipment.shipping_cost)
+                        : amountDue(order)
+                    )}
+                  </dd>
                 </div>
               </dl>
               {order.status !== "cancelled" && (
@@ -274,9 +371,14 @@ export default async function OrderDetailPage({ params }: PageProps) {
                   <span>
                     <span className="block text-xs text-gray-400">Dikirim ke</span>
                     {order.shippingAddress}
+                    {order.shipment && ` (${order.shipment.destination_postal_code})`}
                   </span>
                 </p>
               )}
+              {order.type === "beli" && !order.shipment && (
+                <p className="mt-2 text-sm text-gray-600">Diambil sendiri di toko.</p>
+              )}
+              {order.shipment && <ShipmentTracking shipment={order.shipment} />}
               {waHref ? (
                 <a
                   href={waHref}
