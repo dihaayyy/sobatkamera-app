@@ -61,7 +61,10 @@ export const cartService = {
       cache: "no-store",
     }),
 
-  updateItem: (id: string, data: { mode?: "sewa" | "beli"; rental_days?: number }) =>
+  updateItem: (
+    id: string,
+    data: { mode?: "sewa" | "beli"; rental_days?: number; quantity?: number }
+  ) =>
     apiFetch<ApiCartItem>(`/cart/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: data,

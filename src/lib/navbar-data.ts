@@ -87,6 +87,7 @@ export type CartItem = {
   mode: TransactionType;
   price: number; // harga per hari (sewa) atau harga beli
   days?: number; // khusus sewa
+  quantity: number;
   image?: string;
   available: boolean; // false jika stok habis / produk tidak tayang lagi
 };
@@ -167,4 +168,4 @@ export async function fetchNavbarData(token: string): Promise<Partial<NavbarData
 }
 
 export const cartItemTotal = (item: CartItem) =>
-  item.mode === "sewa" ? item.price * (item.days ?? 1) : item.price;
+  item.mode === "sewa" ? item.price * (item.days ?? 1) : item.price * item.quantity;

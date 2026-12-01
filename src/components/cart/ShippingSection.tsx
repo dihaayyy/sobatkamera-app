@@ -79,7 +79,7 @@ function CourierChoices({ shipping }: { shipping: ShippingRatesState }) {
         Kurir dari {pkg.store_name ?? "toko"}
       </span>
       <span className="mb-1 block text-xs text-gray-500">
-        {pkg.cart_item_ids.length} barang dalam satu paket · {formatWeight(pkg.weight_gram)}
+        {pkg.item_count} barang dalam satu paket · {formatWeight(pkg.weight_gram)}
       </span>
       <select
         value={shipping.choiceOf(pkg.seller_id)}

@@ -47,6 +47,7 @@ export type ApiMyRental = MyOrderBase & {
 
 export type ApiMyPurchase = MyOrderBase & {
   sale_transaction_id: string;
+  quantity?: number;
   shipping_method?: ShippingMethod;
   shipping_address: string | null;
   shipment?: ApiShipment | null; // paket kurir; null = ambil di toko

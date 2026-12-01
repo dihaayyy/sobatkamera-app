@@ -17,6 +17,7 @@ export type ShippingPackageRates = {
   seller_id: string;
   store_name: string | null;
   cart_item_ids: string[];
+  item_count: number; // jumlah unit di paket (qty dijumlahkan)
   weight_gram: number;
   rates: ShippingRate[];
 };

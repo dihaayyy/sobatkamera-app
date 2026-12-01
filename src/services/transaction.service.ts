@@ -72,7 +72,8 @@ export type RentalTransaction = TransactionProgress & {
 
 export type SaleTransaction = TransactionProgress & {
   sale_transaction_id: string;
-  total_harga: string;
+  quantity?: number;
+  total_harga: string; // harga satuan x quantity
   shipping_method?: ShippingMethod;
   shipping_address: string | null;
   shipment_id?: string | null;
@@ -111,7 +112,8 @@ export type ApiShipment = {
   sales: {
     sale_transaction_id: string;
     status: TransactionStatus;
-    total_harga: string;
+    quantity: number;
+    total_harga: string; // harga satuan x quantity
     product: { product_id: string; nama_kamera: string; gambar: string | null };
   }[];
   // Hanya di detail pesanan pembeli

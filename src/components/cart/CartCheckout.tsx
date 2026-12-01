@@ -9,13 +9,16 @@ import { EmptyState } from "@/components/store/StoreUI";
 import { ApiError } from "@/lib/api";
 import type { Coordinates } from "@/lib/buyer-location";
 import {
+  MAX_CART_QUANTITY,
   MAX_RENTAL_DAYS,
   canCheckout,
   canSwitchMode,
+  cartErrorMessage,
   checkoutProblem,
   groupByStore,
   needsLocation,
   paymentOptionsFor,
+  quantityOf,
   resolvePayment,
   summarizeCart,
   type CartMode,
@@ -95,7 +98,7 @@ export default function CartCheckout({ items, buyerLocation, preselected }: Cart
   // Hook dipanggil sebelum `return` mana pun (aturan hooks React)
   const shipping = useShippingRates({
     enabled: byCourier,
-    cartItemIds: purchases.map((item) => item.cart_item_id),
+    items: purchases.map((item) => ({ cart_item_id: item.cart_item_id, quantity: quantityOf(item) })),
     postalCode,
     buyerLocation,
   });
@@ -148,7 +151,7 @@ export default function CartCheckout({ items, buyerLocation, preselected }: Cart
     try {
       await action();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : fallbackError);
+      setError(cartErrorMessage(err, fallbackError));
     } finally {
       setPendingId(null);
     }
@@ -167,7 +170,7 @@ export default function CartCheckout({ items, buyerLocation, preselected }: Cart
 
   const updateItem = (
     item: ApiCartItem,
-    data: { mode?: CartMode; rental_days?: number },
+    data: { mode?: CartMode; rental_days?: number; quantity?: number },
     fallbackError: string
   ) =>
     runItemAction(
@@ -183,6 +186,11 @@ export default function CartCheckout({ items, buyerLocation, preselected }: Cart
   const handleDaysChange = (item: ApiCartItem, days: number) => {
     if (days < 1 || days > MAX_RENTAL_DAYS) return;
     void updateItem(item, { rental_days: days }, "Gagal mengubah lama sewa.");
+  };
+
+  const handleQuantityChange = (item: ApiCartItem, quantity: number) => {
+    if (quantity < 1 || quantity > MAX_CART_QUANTITY) return;
+    void updateItem(item, { quantity }, "Gagal mengubah jumlah.");
   };
 
   const handleModeChange = (item: ApiCartItem, mode: CartMode) => {
@@ -288,6 +296,7 @@ export default function CartCheckout({ items, buyerLocation, preselected }: Cart
                 onRemove={() => handleRemove(item)}
                 onModeChange={(mode) => handleModeChange(item, mode)}
                 onDaysChange={(days) => handleDaysChange(item, days)}
+                onQuantityChange={(quantity) => handleQuantityChange(item, quantity)}
                 onStartDateChange={(date) =>
                   setStartDates((previous) => ({ ...previous, [item.cart_item_id]: date }))
                 }

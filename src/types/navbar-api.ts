@@ -108,10 +108,13 @@ export type ApiCartItem = {
   cart_item_id: string;
   mode: "sewa" | "beli";
   rental_days: number | null;
+  quantity: number; 
   price: number;
   price_at_add: number | null; // harga satuan saat ditambahkan - null untuk item lama
-  subtotal: number;
+  subtotal: number; 
+  stock: number; 
   is_available: boolean;
+  exceeds_stock: boolean; 
   rental_reach: {
     radius_km: number;
     jarak_km: number | null; // null kalau toko tidak membatasi jangkauan sewa (belum menandai lokasi di peta).
@@ -129,6 +132,8 @@ export type AddToCartRequest = {
   product_id: string;
   mode: "sewa" | "beli";
   rental_days?: number; // wajib untuk sewa
+  quantity?: number; // beli: ditambahkan ke jumlah yang sudah ada di keranjang
+  replace_quantity?: boolean; // true = jumlah diganti
 };
 
 export type ApiCart = {

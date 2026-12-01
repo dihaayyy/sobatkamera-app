@@ -9,8 +9,11 @@ import {
   LoaderCircle,
   LocateFixed,
   MapPinOff,
+  Minus,
+  Plus,
   ShoppingCart,
 } from "lucide-react";
+import { MAX_CART_QUANTITY, cartErrorMessage } from "@/lib/cart-checkout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavbarData } from "@/lib/use-navbar-data";
 import { ApiError } from "@/lib/api";
@@ -40,6 +43,7 @@ type ProductActionsProps = {
   ownerId: string;
   rentPricePerDay?: number;
   sellPrice?: number;
+  sellStock?: number;
   initialMode?: Mode;
   rentalRange?: RentalRange;
   buyerLocation?: Coordinates | null;
@@ -107,6 +111,7 @@ export default function ProductActions({
   ownerId,
   rentPricePerDay,
   sellPrice,
+  sellStock = 1,
   initialMode,
   rentalRange,
   buyerLocation,
@@ -129,6 +134,8 @@ export default function ProductActions({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     PAYMENT_METHODS[0].value
   );
+  const maxQuantity = Math.max(1, Math.min(sellStock, MAX_CART_QUANTITY));
+  const [quantity, setQuantity] = useState(1);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -196,15 +203,17 @@ export default function ProductActions({
       await addToCart(
         mode === "sewa"
           ? { product_id: productId, mode, rental_days: rentalDays }
-          : { product_id: productId, mode }
+          : { product_id: productId, mode, quantity }
       );
       setCartNotice(
         mode === "sewa"
           ? `Ditambahkan ke keranjang: sewa ${rentalDays} hari.`
-          : "Ditambahkan ke keranjang."
+          : quantity > 1
+            ? `Ditambahkan ke keranjang: ${quantity} unit.`
+            : "Ditambahkan ke keranjang."
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Gagal menambahkan ke keranjang.");
+      setError(cartErrorMessage(err, "Gagal menambahkan ke keranjang."));
     } finally {
       setIsAddingToCart(false);
     }
@@ -246,10 +255,10 @@ export default function ProductActions({
     if (mode === "beli") {
       setIsSubmitting(true);
       try {
-        const item = await addToCart({ product_id: productId, mode });
+        const item = await addToCart({ product_id: productId, mode, quantity, replace_quantity: true });
         router.push(`/cart?pilih=${encodeURIComponent(item.cart_item_id)}`);
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : "Gagal melanjutkan ke checkout.");
+        setError(cartErrorMessage(err, "Gagal melanjutkan ke checkout."));
         setIsSubmitting(false);
       }
       return;
@@ -406,9 +415,38 @@ export default function ProductActions({
             </>
           ) : (
             <>
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <span className="mb-1 block text-sm font-medium text-gray-900">Jumlah</span>
+                  <div className="flex items-center rounded-lg border border-gray-300">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+                      disabled={quantity <= 1}
+                      aria-label="Kurangi jumlah"
+                      className="flex h-9 w-9 items-center justify-center text-gray-700 disabled:opacity-40"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="w-10 text-center text-sm font-medium text-gray-900">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))}
+                      disabled={quantity >= maxQuantity}
+                      aria-label="Tambah jumlah"
+                      className="flex h-9 w-9 items-center justify-center text-gray-700 disabled:opacity-40"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <span className="pb-2 text-xs text-gray-500">Stok {sellStock}</span>
+              </div>
               <div className="flex justify-between rounded-lg bg-gray-50 p-3 text-sm font-semibold text-gray-900">
-                <span>Harga</span>
-                <span>{formatRupiah(sellPrice ?? 0)}</span>
+                <span>{quantity > 1 ? `Harga (${quantity} × ${formatRupiah(sellPrice ?? 0)})` : "Harga"}</span>
+                <span>{formatRupiah((sellPrice ?? 0) * quantity)}</span>
               </div>
               <p className="text-xs text-gray-500">
                 Pilih kirim via kurir (JNE, J&amp;T, SPX, dll., bisa COD) atau ambil di toko di

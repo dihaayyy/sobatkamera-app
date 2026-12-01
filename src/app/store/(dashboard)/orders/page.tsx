@@ -15,6 +15,7 @@ import {
 import { ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/navbar-mappers";
+import { packageUnits, withQuantity } from "@/lib/orders";
 import { getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
 import { sellerService } from "@/services/seller.service";
 import {
@@ -108,8 +109,8 @@ const fromSale = (sale: ApiOwnerSale): Order => {
     type: "beli",
     id: sale.sale_transaction_id,
     productName: items?.length
-      ? items.map((item) => item.product.nama_kamera).join(", ")
-      : sale.product.nama_kamera,
+      ? items.map((item) => withQuantity(item.product.nama_kamera, item.quantity)).join(", ")
+      : withQuantity(sale.product.nama_kamera, sale.quantity),
     buyer: sale.user.fullname || sale.user.name,
     total: shipment && items
       ? items.reduce((sum, item) => sum + Number(item.total_harga), 0) + Number(shipment.shipping_cost)
@@ -286,7 +287,7 @@ export default async function StoreOrdersPage({
                         <dd>
                           {order.shipment.courier_name} {order.shipment.courier_service_name} ·
                           ongkir {formatRupiah(Number(order.shipment.shipping_cost))} ·{" "}
-                          {order.shipment.sales.length} barang ·{" "}
+                          {packageUnits(order.shipment)} barang ·{" "}
                           {order.shipment.tracking_number
                             ? `Resi ${order.shipment.tracking_number}`
                             : "resi dibuat setelah paket diterima"}
@@ -333,7 +334,7 @@ export default async function StoreOrdersPage({
                         ? {
                             shipmentId: order.shipment.shipment_id,
                             status: order.shipment.status,
-                            itemCount: order.shipment.sales.length,
+                            itemCount: packageUnits(order.shipment),
                             cod: order.shipment.is_cod,
                             codRemitted: Boolean(order.shipment.cod_remitted_at),
                             simulation: order.shipment.provider === "mock",

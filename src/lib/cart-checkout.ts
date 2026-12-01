@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 import { depositFor } from "@/lib/rental";
 import type { ShippingRate } from "@/services/shipping.service";
@@ -9,6 +10,7 @@ import {
 import type { ApiCartItem } from "@/types/navbar-api";
 
 export const MAX_RENTAL_DAYS = 90;
+export const MAX_CART_QUANTITY = 99;
 export const POSTAL_CODE_PATTERN = /^\d{5}$/;
 
 export type CartMode = ApiCartItem["mode"];
@@ -20,6 +22,11 @@ export const storeNameOf = (item: ApiCartItem) =>
 
 export const rentalDaysOf = (item: ApiCartItem) => item.rental_days ?? 1;
 
+export const quantityOf = (item: ApiCartItem) => (item.mode === "beli" ? item.quantity ?? 1 : 1);
+
+export const lineTotal = (item: ApiCartItem) =>
+  item.price * (item.mode === "sewa" ? rentalDaysOf(item) : quantityOf(item));
+
 export const isOutOfRange = (item: ApiCartItem) =>
   item.mode === "sewa" && item.rental_reach?.dalam_jangkauan_sewa === false;
 
@@ -29,7 +36,10 @@ export const needsLocation = (item: ApiCartItem) =>
   item.rental_reach !== null &&
   item.rental_reach.dalam_jangkauan_sewa === null;
 
-export const canCheckout = (item: ApiCartItem) => item.is_available && !isOutOfRange(item);
+export const exceedsStock = (item: ApiCartItem) => item.exceeds_stock === true;
+
+export const canCheckout = (item: ApiCartItem) =>
+  item.is_available && !isOutOfRange(item) && !exceedsStock(item);
 
 export const canSwitchMode = (item: ApiCartItem, mode: CartMode, cart: ApiCartItem[]) => {
   const { product } = item;
@@ -58,6 +68,28 @@ export function groupByStore(items: ApiCartItem[]) {
   return [...groups.values()];
 }
 
+// Pesan error keranjang
+
+type InsufficientStock = { code: "insufficient_stock"; stock: number; in_cart: number };
+
+const isInsufficientStock = (details: unknown): details is InsufficientStock =>
+  typeof details === "object" &&
+  details !== null &&
+  (details as { code?: unknown }).code === "insufficient_stock";
+
+export const cartErrorMessage = (error: unknown, fallback: string) => {
+  if (!(error instanceof ApiError)) return fallback;
+  if (!isInsufficientStock(error.details)) return error.message;
+
+  const { stock, in_cart: inCart } = error.details;
+  if (stock <= 0) return "Stok produk ini sudah habis.";
+  if (inCart <= 0) return `Stok tinggal ${stock}. Kurangi jumlahnya.`;
+  const canAdd = Math.max(0, stock - inCart);
+  return canAdd > 0
+    ? `Stok tinggal ${stock} dan ${inCart} sudah ada di keranjangmu, jadi kamu hanya bisa menambah ${canAdd} lagi.`
+    : `Stok tinggal ${stock} dan semuanya sudah ada di keranjangmu.`;
+};
+
 // ---- Ringkasan biaya ----
 
 export type CartSummary = ReturnType<typeof summarizeCart>;
@@ -65,16 +97,16 @@ export type CartSummary = ReturnType<typeof summarizeCart>;
 export const summarizeCart = (chosen: ApiCartItem[], shipping: number) => {
   const rentals = chosen.filter((item) => item.mode === "sewa");
   const purchases = chosen.filter((item) => item.mode === "beli");
-  const rent = rentals.reduce((sum, item) => sum + item.price * rentalDaysOf(item), 0);
-  const deposit = rentals.reduce((sum, item) => sum + depositFor(item.price * rentalDaysOf(item)), 0);
-  const purchase = purchases.reduce((sum, item) => sum + item.price, 0);
+  const rent = rentals.reduce((sum, item) => sum + lineTotal(item), 0);
+  const deposit = rentals.reduce((sum, item) => sum + depositFor(lineTotal(item)), 0);
+  const purchase = purchases.reduce((sum, item) => sum + lineTotal(item), 0);
   return {
     rent,
     deposit,
     purchase,
     shipping,
     rentCount: rentals.length,
-    purchaseCount: purchases.length,
+    purchaseCount: purchases.reduce((sum, item) => sum + quantityOf(item), 0), // jumlah unit
     total: rent + deposit + purchase + shipping,
   };
 };

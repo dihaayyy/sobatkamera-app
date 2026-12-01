@@ -130,6 +130,7 @@ export function mapCartItem(item: ApiCartItem): CartItem {
     mode: item.mode,
     price: item.price,
     days: item.rental_days ?? undefined,
+    quantity: item.quantity ?? 1,
     image: item.product.gambar ?? undefined,
     available: item.is_available,
   };

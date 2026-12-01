@@ -34,7 +34,9 @@ import {
   nextStepText,
   paymentInfo,
   paymentMethodLabel,
+  packageUnits,
   whatsappHref,
+  withQuantity,
 } from "@/lib/orders";
 import { getServerToken, redirectIfUnauthorized } from "@/lib/server-auth";
 import { orderService } from "@/services/order.service";
@@ -130,7 +132,7 @@ function ShipmentTracking({ shipment }: { shipment: ApiShipment }) {
 
       <dl className="mt-3 space-y-1 text-gray-600">
         <div className="flex justify-between">
-          <dt>Ongkir ({shipment.sales.length} barang dalam satu paket)</dt>
+          <dt>Ongkir ({packageUnits(shipment)} barang dalam satu paket)</dt>
           <dd>{formatRupiah(Number(shipment.shipping_cost))}</dd>
         </div>
         {shipment.is_cod && shipment.cod_amount && (
@@ -140,9 +142,12 @@ function ShipmentTracking({ shipment }: { shipment: ApiShipment }) {
           </div>
         )}
       </dl>
-      {shipment.sales.length > 1 && (
+      {packageUnits(shipment) > 1 && (
         <p className="mt-2 text-xs text-gray-500">
-          Isi paket: {shipment.sales.map((sale) => sale.product.nama_kamera).join(", ")}
+          Isi paket:{" "}
+          {shipment.sales
+            .map((sale) => withQuantity(sale.product.nama_kamera, sale.quantity))
+            .join(", ")}
         </p>
       )}
 
@@ -241,7 +246,7 @@ export default async function OrderDetailPage({ params }: PageProps) {
                   href={`/product/${order.product.product_id}`}
                   className="text-lg font-semibold text-gray-900 hover:underline"
                 >
-                  {order.product.nama_kamera}
+                  {withQuantity(order.product.nama_kamera, order.quantity)}
                 </Link>
                 {order.period && (
                   <p className="mt-1 flex items-center gap-1.5 text-sm text-gray-600">
@@ -290,7 +295,11 @@ export default async function OrderDetailPage({ params }: PageProps) {
               <dl className="space-y-1.5 text-sm">
                 <div className="flex justify-between text-gray-600">
                   <dt>
-                    {order.type === "sewa" ? `Biaya sewa (${order.period?.days ?? 0} hari)` : "Harga"}
+                    {order.type === "sewa"
+                      ? `Biaya sewa (${order.period?.days ?? 0} hari)`
+                      : order.quantity > 1
+                        ? `Harga (${order.quantity} × ${formatRupiah(order.price / order.quantity)})`
+                        : "Harga"}
                   </dt>
                   <dd>{formatRupiah(order.price)}</dd>
                 </div>

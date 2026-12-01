@@ -216,6 +216,7 @@ export default async function ProductPage({ params, searchParams }: PageProps) {
                   ownerId={product.owner_id}
                   rentPricePerDay={rentPrice}
                   sellPrice={sellPrice}
+                  sellStock={product.stok_jual}
                   initialMode={mode === "beli" ? "beli" : "sewa"}
                   rentalRange={rentPrice !== undefined ? rentalRange : undefined}
                   buyerLocation={buyer}

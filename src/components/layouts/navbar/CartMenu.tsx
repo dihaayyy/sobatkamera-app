@@ -58,7 +58,9 @@ export default function CartMenu({
                           item.mode === "sewa" ? "bg-gray-100 text-gray-700" : "bg-black text-white"
                         }`}
                       >
-                        {item.mode === "sewa" ? `Sewa ${item.days ?? 1} hari` : "Beli"}
+                        {item.mode === "sewa"
+                          ? `Sewa ${item.days ?? 1} hari`
+                          : `Beli${item.quantity > 1 ? ` ×${item.quantity}` : ""}`}
                       </span>
                     ) : (
                       <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-700">

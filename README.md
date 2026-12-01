@@ -59,7 +59,7 @@ Peta memakai tile CARTO Voyager kalau `NEXT_PUBLIC_CARTO_KEY` diisi (key gratis 
 
 ## E2E testing
 
-21 skenario [Playwright](https://playwright.dev) di [`e2e/specs`](e2e/specs) menguji aplikasi lewat browser sungguhan, dengan frontend dan backend berjalan bersama:
+22 skenario [Playwright](https://playwright.dev) di [`e2e/specs`](e2e/specs) menguji aplikasi lewat browser sungguhan, dengan frontend dan backend berjalan bersama:
 
 | Spec | Yang diuji |
 | --- | --- |
@@ -67,7 +67,7 @@ Peta memakai tile CARTO Voyager kalau `NEXT_PUBLIC_CARTO_KEY` diisi (key gratis 
 | `catalog` | Pencarian dari header, detail produk, tamu diarahkan ke login, produk belum diverifikasi tidak tampil |
 | `seller-admin` | Aktivasi toko dengan peta → tambah produk → verifikasi admin → tampil di katalog; penolakan dengan alasan |
 | `rental-lifecycle` | Sewa bayar di tempat diproses penjual sampai deposit dikembalikan, lalu ulasan; jangkauan sewa; tanggal bentrok di stok 1 |
-| `cart-wishlist` | Checkout dari keranjang (ambil & bayar di toko) sampai pesanan masuk ke toko, wishlist, penjual tidak bisa membeli produknya sendiri |
+| `cart-wishlist` | Checkout dari keranjang (ambil & bayar di toko) sampai pesanan masuk ke toko, beli beberapa unit (jumlah dibatasi stok), wishlist, penjual tidak bisa membeli produknya sendiri |
 | `courier-checkout` | "Beli Sekarang" → pilih kurir + COD → toko menerima paket (resi) → kurir simulasi mengantar → dana COD diteruskan → selesai; COD ditolak → paket retur, stok kembali |
 
 Cara kerjanya:

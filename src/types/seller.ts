@@ -45,6 +45,7 @@ export type ApiOwnerRental = OrderBase & {
 // GET /sales/my-products-sales
 export type ApiOwnerSale = OrderBase & {
   sale_transaction_id: string;
+  quantity: number;
   shipping_method: ShippingMethod;
   shipping_address: string | null;
   shipment: ApiShipment | null; // paket kurir; null = ambil di toko

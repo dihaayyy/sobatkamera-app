@@ -13,12 +13,13 @@ import {
 
 type Options = {
   enabled: boolean; // ada item beli & pembeli memilih kurir
-  cartItemIds: string[]; // item beli yang dicentang
+  items: { cart_item_id: string; quantity: number }[]; // item beli yang dicentang
   postalCode: string;
   buyerLocation: Coordinates | null;
 };
 
-export function useShippingRates({ enabled, cartItemIds, postalCode, buyerLocation }: Options) {
+export function useShippingRates({ enabled, items, postalCode, buyerLocation }: Options) {
+  const cartItemIds = items.map((item) => item.cart_item_id);
   const [rates, setRates] = useState<{ key: string; result: ShippingRatesResult } | null>(null);
   const [error, setError] = useState<{ key: string; message: string } | null>(null);
   const [version, setVersion] = useState(0); // naikkan untuk memuat ulang
@@ -26,10 +27,11 @@ export function useShippingRates({ enabled, cartItemIds, postalCode, buyerLocati
 
   const validPostalCode = POSTAL_CODE_PATTERN.test(postalCode);
 
-  // Tarif hanya berlaku untuk kombinasi barang & tujuan yang sama persis. Hasil lama
-  // (key berbeda) otomatis diabaikan, jadi tidak perlu dikosongkan saat input berubah.
   const key = [
-    [...cartItemIds].sort().join(","),
+    items
+      .map((item) => `${item.cart_item_id}x${item.quantity}`)
+      .sort()
+      .join(","),
     postalCode,
     buyerLocation ? `${buyerLocation.lat},${buyerLocation.lng}` : "",
     version,

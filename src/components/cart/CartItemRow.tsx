@@ -6,9 +6,12 @@ import { Camera, LoaderCircle, MapPinOff, Minus, Plus, Store, Trash2 } from "luc
 import type { ReactNode } from "react";
 import { formatDistance } from "@/lib/buyer-location";
 import {
+  MAX_CART_QUANTITY,
   MAX_RENTAL_DAYS,
   canCheckout,
   isOutOfRange,
+  lineTotal,
+  quantityOf,
   rentalDaysOf,
   storeNameOf,
   type CartMode,
@@ -127,6 +130,91 @@ function PriceTags({ item }: { item: ApiCartItem }) {
   );
 }
 
+// Tombol - nilai + (dipakai untuk lama sewa dan jumlah beli)
+function Stepper({
+  label,
+  value,
+  busy,
+  canDecrease,
+  canIncrease,
+  onChange,
+  decreaseLabel,
+  increaseLabel,
+}: {
+  label: string;
+  value: number;
+  busy: boolean;
+  canDecrease: boolean;
+  canIncrease: boolean;
+  onChange: (next: number) => void;
+  decreaseLabel: string;
+  increaseLabel: string;
+}) {
+  const stepButton = "flex h-8 w-8 items-center justify-center text-gray-700 disabled:opacity-40";
+  return (
+    <div className="flex items-center rounded-lg border border-gray-300">
+      <button
+        type="button"
+        onClick={() => onChange(value - 1)}
+        disabled={busy || !canDecrease}
+        aria-label={decreaseLabel}
+        className={stepButton}
+      >
+        <Minus className="h-3.5 w-3.5" />
+      </button>
+      <span className="flex w-16 items-center justify-center text-sm font-medium text-gray-900">
+        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : label}
+      </span>
+      <button
+        type="button"
+        onClick={() => onChange(value + 1)}
+        disabled={busy || !canIncrease}
+        aria-label={increaseLabel}
+        className={stepButton}
+      >
+        <Plus className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+// Jumlah unit untuk barang yang dibeli, dibatasi stok
+function PurchaseQuantity({
+  quantity,
+  stock,
+  busy,
+  onQuantityChange,
+}: {
+  quantity: number;
+  stock: number;
+  busy: boolean;
+  onQuantityChange: (quantity: number) => void;
+}) {
+  const max = Math.min(stock, MAX_CART_QUANTITY);
+  return (
+    <div className="mt-3 flex flex-wrap items-end gap-3">
+      <div>
+        <span className="mb-1 block text-xs font-medium text-gray-600">Jumlah</span>
+        <Stepper
+          label={String(quantity)}
+          value={quantity}
+          busy={busy}
+          canDecrease={quantity > 1}
+          canIncrease={quantity < max}
+          onChange={onQuantityChange}
+          decreaseLabel="Kurangi jumlah"
+          increaseLabel="Tambah jumlah"
+        />
+      </div>
+      <p className={`pb-1.5 text-xs ${quantity > stock ? "font-medium text-red-700" : "text-gray-500"}`}>
+        {quantity > stock
+          ? `Stok tinggal ${stock}. Kurangi jumlahnya untuk checkout.`
+          : `Stok ${stock}`}
+      </p>
+    </div>
+  );
+}
+
 function RentalPeriod({
   days,
   startDate,
@@ -142,7 +230,6 @@ function RentalPeriod({
   onStartDateChange: (date: string) => void;
   onDaysChange: (days: number) => void;
 }) {
-  const stepButton = "flex h-8 w-8 items-center justify-center text-gray-700 disabled:opacity-40";
   return (
     <div className="mt-3 flex flex-wrap items-end gap-3">
       <label className="block">
@@ -158,29 +245,16 @@ function RentalPeriod({
       </label>
       <div>
         <span className="mb-1 block text-xs font-medium text-gray-600">Lama sewa</span>
-        <div className="flex items-center rounded-lg border border-gray-300">
-          <button
-            type="button"
-            onClick={() => onDaysChange(days - 1)}
-            disabled={busy || days <= 1}
-            aria-label="Kurangi lama sewa"
-            className={stepButton}
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </button>
-          <span className="flex w-16 items-center justify-center text-sm font-medium text-gray-900">
-            {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : `${days} hari`}
-          </span>
-          <button
-            type="button"
-            onClick={() => onDaysChange(days + 1)}
-            disabled={busy || days >= MAX_RENTAL_DAYS}
-            aria-label="Tambah lama sewa"
-            className={stepButton}
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        <Stepper
+          label={`${days} hari`}
+          value={days}
+          busy={busy}
+          canDecrease={days > 1}
+          canIncrease={days < MAX_RENTAL_DAYS}
+          onChange={onDaysChange}
+          decreaseLabel="Kurangi lama sewa"
+          increaseLabel="Tambah lama sewa"
+        />
       </div>
       <p className="pb-1.5 text-xs text-gray-500">
         {startDate ? `Dikembalikan ${formatDate(addDays(startDate, days))}` : "Isi tanggal mulai"}
@@ -202,6 +276,7 @@ type CartItemRowProps = {
   onRemove: () => void;
   onModeChange: (mode: CartMode) => void;
   onDaysChange: (days: number) => void;
+  onQuantityChange: (quantity: number) => void;
   onStartDateChange: (date: string) => void;
 };
 
@@ -216,6 +291,7 @@ export default function CartItemRow({
   onRemove,
   onModeChange,
   onDaysChange,
+  onQuantityChange,
   onStartDateChange,
 }: CartItemRowProps) {
   const { product } = item;
@@ -298,10 +374,20 @@ export default function CartItemRow({
             onDaysChange={onDaysChange}
           />
         )}
+
+        {/* Tetap tampil walau stok kurang, supaya pembeli bisa menurunkan jumlahnya */}
+        {!isRental && item.is_available && (
+          <PurchaseQuantity
+            quantity={quantityOf(item)}
+            stock={item.stock}
+            busy={busy}
+            onQuantityChange={onQuantityChange}
+          />
+        )}
       </div>
 
       <p className="hidden shrink-0 text-right font-semibold text-gray-900 sm:block">
-        {formatRupiah(isRental ? item.price * days : item.price)}
+        {formatRupiah(lineTotal(item))}
       </p>
     </li>
   );

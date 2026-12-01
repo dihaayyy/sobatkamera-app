@@ -46,7 +46,8 @@ export type Order = {
   paymentDeadline: string | null;
   paidAt: string | null;
   createdAt: string;
-  price: number; // biaya sewa / harga beli
+  price: number; // biaya sewa / harga beli (x jumlah)
+  quantity: number; // jumlah unit (beli); sewa 1
   // sewa
   period?: { start: string; end: string; days: number };
   deposit?: { amount: number; status: DepositStatus };
@@ -66,6 +67,7 @@ export const fromRental = (rental: ApiMyRental): Order => ({
   paidAt: rental.paid_at,
   createdAt: rental.created_at,
   price: Number(rental.total_harga),
+  quantity: 1,
   period: {
     start: rental.tanggal_mulai,
     end: rental.tanggal_selesai,
@@ -90,11 +92,18 @@ export const fromPurchase = (sale: ApiMyPurchase): Order => ({
   paidAt: sale.paid_at,
   createdAt: sale.created_at,
   price: Number(sale.total_harga),
+  quantity: sale.quantity ?? 1,
   shippingAddress: sale.shipping_address,
   shipment: sale.shipment ?? null,
 });
 
-export const orderHref = (order: Pick<Order, "type" | "id">) =>
+export const withQuantity = (name: string, quantity = 1) =>
+  quantity > 1 ? `${name} ×${quantity}` : name;
+
+export const packageUnits = (shipment: Pick<ApiShipment, "sales">) =>
+  shipment.sales.reduce((sum, sale) => sum + (sale.quantity ?? 1), 0);
+
+export const orderHref =(order: Pick<Order, "type" | "id">) =>
   `/orders/${order.type}/${encodeURIComponent(order.id)}`;
 
 // Yang ditagih: biaya sewa + deposit, atau harga beli
