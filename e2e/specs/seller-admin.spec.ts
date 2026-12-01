@@ -2,7 +2,7 @@ import { apiActivateStore, apiCreateProduct, STORE_LOCATION } from "../support/a
 import { expect, signIn, test, uniqueName } from "../support/fixtures";
 
 test.describe("Penjual & verifikasi admin", () => {
-  test("penjual membuka toko, menambah produk, admin memverifikasi, produk tampil di katalog", async ({
+  test("penjual membuka toko, menambah produk, admin menerima notifikasi & memverifikasi, produk tampil di katalog", async ({
     browser,
     page,
     context,
@@ -55,16 +55,27 @@ test.describe("Penjual & verifikasi admin", () => {
     await guest.goto(`/catalog?q=${encodeURIComponent(productName)}`);
     await expect(guest.getByRole("link", { name: productName })).toHaveCount(0);
 
-    // 3. Admin memverifikasi
+    // 3. Admin mendapat notifikasi produk baru di lonceng; kliknya membuka halaman verifikasi
     const adminContext = await browser.newContext();
     await signIn(adminContext, admin.session);
     const adminPage = await adminContext.newPage();
-    await adminPage.goto("/admin/products");
+    await adminPage.goto("/admin");
+    const bell = adminPage.getByRole("button", { name: /^Notifikasi, \d+ belum dibaca/ });
+    await expect(bell).toBeVisible();
+    await bell.click();
+    await adminPage
+      .getByRole("link")
+      .filter({ hasText: "Produk baru menunggu verifikasi" })
+      .filter({ hasText: productName })
+      .click();
+    await expect(adminPage).toHaveURL(/\/admin\/products$/);
+
+    // 4. Admin memverifikasi
     const row = adminPage.getByRole("listitem").filter({ hasText: productName });
     await row.getByRole("button", { name: "Verifikasi" }).click();
     await expect(row).toHaveCount(0); // keluar dari tab "menunggu verifikasi"
 
-    // 4. Produk tampil di katalog
+    // 5. Produk tampil di katalog
     await guest.reload();
     await expect(guest.getByRole("link", { name: productName }).first()).toBeVisible();
     await adminContext.close();

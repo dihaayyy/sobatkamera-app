@@ -65,10 +65,10 @@ Peta memakai tile CARTO Voyager kalau `NEXT_PUBLIC_CARTO_KEY` diisi (key gratis 
 | --- | --- |
 | `auth` | Registrasi → verifikasi OTP → login, OTP & password salah, redirect halaman terlindungi, akses admin, logout |
 | `catalog` | Pencarian dari header, detail produk, tamu diarahkan ke login, produk belum diverifikasi tidak tampil |
-| `seller-admin` | Aktivasi toko dengan peta → tambah produk → verifikasi admin → tampil di katalog; penolakan dengan alasan |
-| `rental-lifecycle` | Sewa bayar di tempat diproses penjual sampai deposit dikembalikan, lalu ulasan; jangkauan sewa; tanggal bentrok di stok 1 |
+| `seller-admin` | Aktivasi toko dengan peta → tambah produk → admin mendapat notifikasi di lonceng → verifikasi → tampil di katalog; penolakan dengan alasan |
+| `rental-lifecycle` | Sewa bayar saat ambil di toko → penjual mendapat notifikasi pesanan baru beserta totalnya → diproses sampai deposit dikembalikan, lalu ulasan; jangkauan sewa; tanggal bentrok di stok 1 |
 | `cart-wishlist` | Checkout dari keranjang (ambil & bayar di toko) sampai pesanan masuk ke toko, beli beberapa unit (jumlah dibatasi stok), wishlist, penjual tidak bisa membeli produknya sendiri |
-| `courier-checkout` | "Beli Sekarang" → pilih kurir + COD → toko menerima paket (resi) → kurir simulasi mengantar → dana COD diteruskan → selesai; COD ditolak → paket retur, stok kembali |
+| `courier-checkout` | "Beli Sekarang" → pilih kurir + COD → notifikasi pesanan beli ke toko → toko menerima paket (resi) → kurir simulasi mengantar → dana COD diteruskan → selesai; COD ditolak → paket retur, stok kembali |
 
 Cara kerjanya:
 

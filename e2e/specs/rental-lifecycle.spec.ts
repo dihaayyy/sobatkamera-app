@@ -16,8 +16,8 @@ const fillRentalDates = (page: Page, startInDays: number, endInDays: number) =>
     await expect(page.getByText(`× ${endInDays - startInDays} hari`)).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
 
-test.describe("Siklus sewa (bayar di tempat)", () => {
-  test("penyewa memesan, penjual memproses sampai selesai, penyewa memberi ulasan", async ({
+test.describe("Siklus sewa (bayar saat ambil di toko)", () => {
+  test("penyewa memesan, penjual menerima notifikasi pesanan baru, memproses sampai selesai, penyewa memberi ulasan", async ({
     browser,
     page,
     context,
@@ -50,7 +50,17 @@ test.describe("Siklus sewa (bayar di tempat)", () => {
     await signIn(sellerContext, seller.session);
     const sellerPage = await sellerContext.newPage();
     sellerPage.on("dialog", (dialog) => dialog.accept()); // konfirmasi window.confirm
-    await sellerPage.goto("/store/orders");
+
+    // Notifikasi pesanan baru beserta totalnya (sewa 2 hari Rp 200.000 + deposit 30% Rp 60.000);
+    // kliknya membuka Pesanan Masuk
+    await sellerPage.goto("/store");
+    await sellerPage.getByRole("button", { name: /^Notifikasi, \d+ belum dibaca/ }).click();
+    await sellerPage
+      .getByRole("link")
+      .filter({ hasText: /Pesanan sewa baru · Rp\s?260\.000/ })
+      .filter({ hasText: productName })
+      .click();
+    await expect(sellerPage).toHaveURL(/\/store\/orders$/);
 
     const order = sellerPage.getByRole("listitem").filter({ hasText: productName });
     await expect(order).toContainText(buyer.name);

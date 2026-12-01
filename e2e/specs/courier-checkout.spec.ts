@@ -5,7 +5,7 @@ import { expect, signIn, test, uniqueName } from "../support/fixtures";
 // ongkir dihitung lokal dan status kurir digerakkan dengan tombol "Simulasi" di dashboard toko,
 // yang mengirim webhook bertanda tangan lewat jalur yang sama dengan agregator sungguhan.
 test.describe("Checkout produk jual via kurir", () => {
-  test("pembeli memilih kurir + COD, toko menerima paket, kurir mengantar, COD lunas", async ({
+  test("pembeli memilih kurir + COD, toko menerima notifikasi & paket, kurir mengantar, COD lunas", async ({
     browser,
     page,
     context,
@@ -46,7 +46,16 @@ test.describe("Checkout produk jual via kurir", () => {
     await signIn(sellerContext, seller.session);
     const sellerPage = await sellerContext.newPage();
     sellerPage.on("dialog", (dialog) => dialog.accept()); // konfirmasi window.confirm
-    await sellerPage.goto("/store/orders?type=beli");
+
+    // Notifikasi pesanan beli baru beserta totalnya; kliknya membuka tab Penjualan
+    await sellerPage.goto("/store");
+    await sellerPage.getByRole("button", { name: /^Notifikasi, \d+ belum dibaca/ }).click();
+    await sellerPage
+      .getByRole("link")
+      .filter({ hasText: /Pesanan pembelian baru · Rp\s?9\.500\.000/ })
+      .filter({ hasText: productName })
+      .click();
+    await expect(sellerPage).toHaveURL(/\/store\/orders\?type=beli$/);
 
     const order = sellerPage.getByRole("listitem").filter({ hasText: productName });
     await expect(order).toContainText("JNE Reguler");
